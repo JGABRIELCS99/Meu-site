@@ -9,10 +9,13 @@ import { ContactInfo, FaqItem, ServiceArea } from './types';
 
 export const IMAGES = {
   // LOGO: Link para a imagem da sua logomarca
-  LOGO: "https://lh3.googleusercontent.com/d/1p3Ff_i9V9KoWPiwUgEDamIq6U4IZhBin", 
+  LOGO: "/assets/logo-gabriel-costa.png", 
 
   // FOTO 1 (PRINCIPAL): Foto de destaque que aparece no topo do site.
-  HERO_PORTRAIT: "https://lh3.googleusercontent.com/d/1QYeSTARApJLgWtkSthwdTSYFvAatAK7k", 
+  HERO_PORTRAIT: "/assets/gabriel-costa.jpg",
+
+  // Recorte do rosto (mesma foto), usado nos círculos pequenos dos artigos.
+  AVATAR: "/assets/gabriel-costa-avatar.jpg",
 
   // FOTO 2 (SOBRE MIM): Foto que aparece na seção "Sobre Gabriel Costa".
   // Atualizada para a nova foto oficial enviada pelo cliente.

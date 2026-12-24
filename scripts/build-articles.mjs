@@ -36,8 +36,9 @@ const SITE = {
   nome: 'Gabriel Costa Advogado',
   autor: 'Gabriel Costa',
   oab: 'OAB/BA 88.548',
-  logo: 'https://lh3.googleusercontent.com/d/1p3Ff_i9V9KoWPiwUgEDamIq6U4IZhBin',
-  foto: 'https://lh3.googleusercontent.com/d/1QYeSTARApJLgWtkSthwdTSYFvAatAK7k',
+  logo: `${SITE_URL}/assets/logo-gabriel-costa.png`,
+  foto: `${SITE_URL}/assets/gabriel-costa.jpg`,
+  avatar: '/assets/gabriel-costa-avatar.jpg', // recorte do rosto, usado nos círculos pequenos
   whatsapp: 'https://wa.me/5573982052016',
   telefone: '(73) 98205-2016',
   email: 'jgabrielcostasouza@gmail.com',
@@ -350,7 +351,7 @@ function head({ titulo, descricao, url, imagem, tipo = 'website', jsonld = [], e
 <meta property="og:image" content="${esc(imagem)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="Artigos — ${esc(SITE.nome)}" href="${SITE_URL}/artigos/feed.xml">
-<link rel="icon" href="${esc(SITE.logo)}">
+<link rel="icon" href="/assets/logo-gabriel-costa.png">
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-01W1MTQFV9"></script>
 <script>
@@ -467,7 +468,7 @@ function rodape() {
 
 function cardAutor() {
   return `<section class="author">
-        <img src="${esc(SITE.foto)}" alt="Gabriel Costa, advogado" width="82" height="82">
+        <img src="${esc(SITE.avatar)}" alt="Gabriel Costa, advogado" width="82" height="82">
         <div><span class="author-label">Sobre o autor</span><b>Gabriel Costa</b><p>Advogado (${esc(SITE.oab)}), pós-graduado em Direito Previdenciário e em Direito das Famílias e Sucessões. Foi aprovado em dois concursos públicos federais para Tribunais Regionais do Trabalho e tem artigos publicados em revistas jurídicas. Atua em Direito Civil, Previdenciário, Trabalhista e Registro de Marcas, com escritório em Camamu/BA e atendimento presencial e on-line.</p><p class="author-links"><a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram @gabrielcostaadvogado</a></p></div>
       </section>`;
 }
@@ -547,7 +548,7 @@ ${topo('artigos')}
       <h1>${esc(a.titulo)}</h1>
       <p class="lead">${esc(a.descricao)}</p>
       <div class="meta">
-        <img src="${esc(SITE.foto)}" alt="Foto de Gabriel Costa" width="34" height="34">
+        <img src="${esc(SITE.avatar)}" alt="Foto de Gabriel Costa" width="34" height="34">
         <span>Por <strong>${esc(SITE.autor)}</strong> · ${esc(SITE.oab)}</span>
         <span>Publicado em <time datetime="${a.data}">${dataExtenso(a.data)}</time></span>
         ${a.atualizado !== a.data ? `<span>Atualizado em <time datetime="${a.atualizado}">${dataExtenso(a.atualizado)}</time></span>` : ''}

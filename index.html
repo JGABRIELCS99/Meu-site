@@ -23,7 +23,7 @@
       "@context": "https://schema.org",
       "@type": "Attorney",
       "name": "Gabriel Costa Advogado",
-      "image": "https://lh3.googleusercontent.com/d/1QYeSTARApJLgWtkSthwdTSYFvAatAK7k",
+      "image": "https://gabrielcostaadvogado.netlify.app/assets/gabriel-costa.jpg",
       "telephone": "+55 73 98205-2016",
       "email": "jgabrielcostasouza@gmail.com",
       "url": "https://gabrielcostaadvogado.netlify.app",
@@ -1046,6 +1046,18 @@ section[id],footer[id]{scroll-margin-top:68px}
   .gc-header > div.absolute.md\:hidden { display: flex; max-height: calc(100dvh - 62px); overflow: auto; }
 }
 @media (min-width: 1024px) { #root main .gc-calc { padding: 40px 0; } .gc-calc-icon { width: 56px; height: 56px; } }
+</style>
+<style id="gc-photo-position">
+/* Foto do topo: moldura em pé, como a foto original, para não cortar o corpo no peito */
+@media (max-width: 599px) {
+  .gc-photo-frame { height: auto; aspect-ratio: 5 / 9; overflow: hidden; }
+  .gc-photo-frame img { object-position: 52% 0; }
+}
+@media (min-width: 600px) {
+  .gc-hero-inner { grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr); }
+  .gc-photo-frame { aspect-ratio: 5 / 6; width: 100%; max-width: 470px; justify-self: end; overflow: hidden; }
+  .gc-photo-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+}
 </style>
 </head>
   <body>

@@ -297,7 +297,7 @@ const ArticlesPortal: React.FC<ArticlesPortalProps> = ({ pathname, search = '', 
 
                 <div className="gc-article-meta">
                   <img
-                    src={IMAGES.HERO_PORTRAIT}
+                    src={IMAGES.AVATAR}
                     alt="Gabriel Costa, advogado"
                     width={36}
                     height={36}
@@ -369,7 +369,7 @@ const ArticlesPortal: React.FC<ArticlesPortalProps> = ({ pathname, search = '', 
               {/* Sobre o Autor */}
               <section className="gc-author-box" aria-label="Sobre o autor">
                 <img
-                  src={IMAGES.HERO_PORTRAIT}
+                  src={IMAGES.AVATAR}
                   alt="Gabriel Costa, advogado"
                   width={84}
                   height={84}
