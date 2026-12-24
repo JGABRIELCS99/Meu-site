@@ -100,3 +100,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Código Penal, art. 244 (abandono material).
 - Superior Tribunal de Justiça, Súmula 309 e [Súmula 596](https://emporiododireito.com.br/leitura/sumula-596-stj).
 - Supremo Tribunal Federal, ADI 5.941 — [Consultor Jurídico: Plenário do Supremo valida apreensão de CNH e passaporte por dívida](https://www.conjur.com.br/2023-fev-09/plenario-supremo-valida-apreensao-cnh-passaporte-divida/).
+

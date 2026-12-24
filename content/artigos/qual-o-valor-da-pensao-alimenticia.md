@@ -97,3 +97,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Garrastazu Advogados, [Hora extra incide em cálculo de pensão alimentícia](https://www.garrastazu.adv.br/hora-extra-incide-em-calculo-de-pensao-alimenticia) (decisão da 4ª Turma do STJ, 2013).
 - Migalhas, [Pensão alimentícia não é só 30%](https://www.migalhas.com.br/depeso/369424/pensao-alimenticia-nao-e-so-30).
 - IBDFAM, [Pensão alimentícia](https://ibdfam.org.br/artigos/pensao-alimenticia) (critérios de fixação e salário mínimo como referência).
+

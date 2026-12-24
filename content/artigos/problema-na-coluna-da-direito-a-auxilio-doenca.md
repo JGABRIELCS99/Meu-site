@@ -112,3 +112,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Garrastazu Advogados, [Valor do auxílio por incapacidade temporária em 2026](https://www.garrastazu.adv.br/valor-do-auxilio-por-incapacidade-temporaria-em-2026-quanto-o-inss-paga-e-como-calcular) (91% e limite do art. 29, § 10).
 - Barbieri Advogados, [Doenças da coluna e benefícios do INSS](https://www.barbieriadvogados.com/en/?p=4216) (doenças da coluna, documentos e diferença entre doença e incapacidade).
 - Decreto nº 3.048/1999, art. 305 (prazo de 30 dias para recurso).
+

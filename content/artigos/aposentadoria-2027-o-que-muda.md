@@ -118,3 +118,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Lei nº 8.213/1991, art. 48 — [texto no LegJur](https://www.legjur.com/legislacao/art/LEI_00082131991-48).
 - Previdenciarista, [Aposentadoria em 2027 terá nova exigência na regra de transição](https://previdenciarista.com/blog/aposentadoria-em-2027-tera-nova-exigencia-na-regra-de-transicao/) (conferência dos números de 2026 e 2027).
 - meutudo, [Mudanças na aposentadoria: INSS exigirá mais idade ou pontos a partir de 2027](https://meutudo.com.br/blog/noticias/2026/10/22/vai-se-aposentar-em-2027-inss-tera-novas-exigencias-para-as-regras-de-transicao-confira) (conferência dos números e dos limites finais).
+

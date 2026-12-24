@@ -205,3 +205,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Idec, [Saiba quais são os seus direitos em caso de apagões elétricos](https://idec.org.br/consultas/dicas-e-direitos/saiba-quais-so-os-seus-direitos-em-caso-de-apages-eletricos): resumo dos prazos e direitos no ressarcimento de danos elétricos.
 - Idec, [Quedas de energia: interrupções repentinas do serviço podem proporcionar desconto na conta de luz](https://idec.org.br/consultas/dicas-e-direitos/quedas-de-energia-interrupces-repentinas-do-servico-podem-proporcionar-desconto-na-conta-de-luz): compensação por violação dos limites de continuidade.
 - STJ, REsp nº 1.705.314/RS, Terceira Turma, Rel. Min. Nancy Andrighi, j. 27/02/2018, DJe 02/03/2018 — [acórdão (PDF, via Migalhas)](https://www.migalhas.com.br/arquivos/2018/3/art20180328-16.pdf).
+

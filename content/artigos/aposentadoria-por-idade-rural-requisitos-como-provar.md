@@ -102,3 +102,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - INSS, [Aposentadoria por idade rural e salário-maternidade rural passam a ter análise automática](https://www.gov.br/inss/pt-br/noticias/segurado-especial-podera-pedir-beneficio-de-modo-mais-rapido-e-facil) (autodeclaração eletrônica).
 - Lei nº 8.213/1991, arts. 11, VII e §§ 1º e 8º a 10, 25, II, 38-A, 38-B, 39, 48, 55, § 3º, e 106 — [texto atualizado na Câmara dos Deputados](https://www2.camara.leg.br/legin/fed/lei/1991/lei-8213-24-julho-1991-363650-normaatualizada-pl.html).
 - Decreto nº 12.797, de 23 de dezembro de 2025 (salário mínimo de R$ 1.621,00 a partir de 1º de janeiro de 2026) — [texto na Câmara dos Deputados](https://www2.camara.leg.br/legin/fed/decret/2025/decreto-12797-23-dezembro-2025-798569-publicacaooriginal-177587-pe.html).
+

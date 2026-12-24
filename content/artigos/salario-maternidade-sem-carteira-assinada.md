@@ -110,3 +110,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Supremo Tribunal Federal, ADIs 2.110 e 2.111 (carência do salário-maternidade) e Instrução Normativa PRES/INSS nº 188/2025, art. 200, § 4º — explicação em [Previdenciarista](https://previdenciarista.com/blog/salario-maternidade/) e [Desmistificando](https://www.desmistificando.com.br/salario-maternidade-para-desempregada/).
 - INSS, Ofício-Circular nº 63/2025 — resumo em [JusRO](https://jusro.com.br/salario-maternidade-segurada-especial-sem-carencia-adi-2110-oficio-63-2025/).
 - Governo Federal, [Solicitar Salário-Maternidade Urbano](https://www.gov.br/pt-br/servicos/solicitar-salario-maternidade-urbano) e [Solicitar Salário-Maternidade Rural](https://www.gov.br/pt-br/servicos/solicitar-salario-maternidade-rural) (prazo de 5 anos e documentos).
+

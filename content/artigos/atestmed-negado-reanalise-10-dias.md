@@ -81,3 +81,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - INSS, [Atestmed não dá direito a prorrogação de benefício](https://www.gov.br/inss/pt-br/noticias/atestmed-nao-da-direito-a-prorrogacao-de-beneficio).
 - Correio, [INSS: segurado tem 10 dias para pedir reanálise de auxílio-doença negado sem perícia presencial](https://www.correio24horas.com.br/brasil/inss-segurado-tem-10-dias-para-pedir-reanalise-de-auxilio-doenca-negado-sem-pericia-presencial-1126) (efeito de recorrer sem pedir a reanálise).
 - Lei nº 8.213/1991, arts. 25, I, 59 e 61 — [texto atualizado na Câmara dos Deputados](https://www2.camara.leg.br/legin/fed/lei/1991/lei-8213-24-julho-1991-363650-normaatualizada-pl.html).
+

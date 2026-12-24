@@ -107,3 +107,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Lei nº 8.213/1991, art. 55, § 3º.
 - Superior Tribunal de Justiça, Tema Repetitivo 1.188 (REsps 1.938.265/MG e 2.056.866/SP) — resumo em [Dizer o Direito](https://www.dizerodireito.com.br/2024/10/a-sentenca-trabalhista-meramente.html).
 - Pontotel, [Trabalho sem carteira assinada](https://www.pontotel.com.br/trabalho-sem-carteira-assinada/) (multa do art. 47 da CLT).
+

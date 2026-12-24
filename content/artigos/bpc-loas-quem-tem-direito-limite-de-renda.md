@@ -83,3 +83,4 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Lei nº 8.742/1993 (Lei Orgânica da Assistência Social), arts. 20, 20-B e 21 — [texto atualizado na Câmara dos Deputados](https://www2.camara.leg.br/legin/fed/lei/1993/lei-8742-7-dezembro-1993-363163-normaatualizada-pl.pdf).
 - Decreto nº 12.797, de 23 de dezembro de 2025 (salário mínimo de R$ 1.621,00 a partir de 1º de janeiro de 2026) — [texto na Câmara dos Deputados](https://www2.camara.leg.br/legin/fed/decret/2025/decreto-12797-23-dezembro-2025-798569-publicacaooriginal-177587-pe.html).
 - Brasil 61, [Orçamento de 2027: governo estima salário mínimo de R$ 1.741](https://brasil61.com/n/orcamento-de-2027-governo-estima-salario-minimo-de-r-1-741-e-nao-reajusta-bolsa-familia-bras2617057) (projeto de lei orçamentária enviado em 31/08/2026).
+
