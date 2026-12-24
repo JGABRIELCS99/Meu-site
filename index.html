@@ -1049,14 +1049,33 @@ section[id],footer[id]{scroll-margin-top:68px}
 </style>
 <style id="gc-photo-position">
 /* Foto do topo: moldura em pé, como a foto original, para não cortar o corpo no peito */
-@media (max-width: 599px) {
-  .gc-photo-frame { height: auto; aspect-ratio: 5 / 9; overflow: hidden; }
-  .gc-photo-frame img { object-position: 52% 0; }
-}
 @media (min-width: 600px) {
   .gc-hero-inner { grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr); }
   .gc-photo-frame { aspect-ratio: 5 / 6; width: 100%; max-width: 470px; justify-self: end; overflow: hidden; }
   .gc-photo-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+}
+</style>
+<style id="gc-mobile-hero">
+/* Topo no celular: título, foto em largura total (com as áreas sobre ela) e botões embaixo */
+@media (max-width: 599px) {
+  .gc-hero-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 22px 20px 20px; }
+  .gc-hero-copy { display: contents; }
+  .gc-hero-copy h1 { grid-row: 1; font-size: clamp(42px, 12.6vw, 56px); line-height: .94; margin: 0 0 12px; }
+  #hero .gc-hero-copy > .gc-hero-subtitle { grid-row: 2; text-align: left; font-size: 15px; line-height: 1.45; margin: 0 0 16px; }
+  .gc-photo-frame { grid-row: 3; grid-column: 1; height: auto; aspect-ratio: 1 / .9; border: 1px solid #c9a45c; border-radius: 10px; overflow: hidden; }
+  .gc-photo-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+  .gc-hero-copy > .gc-hero-areas { grid-row: 3; grid-column: 1; align-self: end; z-index: 1; margin: 1px; padding: 46px 10px 13px; border-radius: 0 0 9px 9px; background: linear-gradient(to top, rgba(8, 24, 18, .94) 25%, rgba(8, 24, 18, 0)); color: #f8f4ea; font-size: clamp(15px, 4.5vw, 18px); font-weight: 600; line-height: 1.25; text-align: center; }
+  .gc-hero-areas button { color: inherit; }
+  .gc-hero-actions { grid-row: 4; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; margin: 14px 0 0; }
+  .gc-hero-actions > .gc-main-button { grid-column: 1 / -1; width: 100%; min-height: 54px; font-size: 17px; border-radius: 8px; }
+  .gc-main-button svg { width: 22px; height: 22px; }
+  .gc-hero-actions > .gc-text-link { justify-self: start; min-height: 44px; font-size: 14px; border: 0; white-space: nowrap; }
+  .gc-hero-actions > .gc-instagram-link { justify-self: end; min-height: 44px; font-size: 14px; }
+  #hero .gc-hero-copy > .gc-existing-subtitle { grid-row: 5; text-align: center; font-size: 13px; margin: 8px 0 0; }
+  .gc-hero-meta { margin: 0 20px 18px; padding: 12px 14px; }
+}
+@media (max-width: 350px) {
+  .gc-hero-actions > .gc-text-link, .gc-hero-actions > .gc-instagram-link { font-size: 12.5px; gap: 5px; }
 }
 </style>
 </head>
