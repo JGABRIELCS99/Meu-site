@@ -15,6 +15,7 @@
 // Veja CLAUDE.md para o formato completo.
 // =====================================================================
 
+import { paginaCalculadora, CALC_SLUG, CALC_ATUALIZADO } from './calculadora.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -375,6 +376,49 @@ function head({ titulo, descricao, url, imagem, tipo = 'website', jsonld = [], e
     localStorage.setItem(k, JSON.stringify(d));
   } catch(e){}
 </script>
+<script>
+// Medição de contatos: cada clique em WhatsApp / telefone / e-mail / Instagram vira
+// um evento no GA4. WhatsApp = "generate_lead" (marque como evento-chave no GA4).
+document.addEventListener('click', function (ev) {
+  try {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    var canal = h.indexOf('wa.me') > -1 || h.indexOf('api.whatsapp.com') > -1 ? 'whatsapp'
+      : h.indexOf('tel:') === 0 ? 'phone'
+      : h.indexOf('mailto:') === 0 ? 'email'
+      : h.indexOf('instagram.com') > -1 ? 'instagram' : '';
+    if (!canal) return;
+    var local = a.closest('.cta') ? 'CTA do artigo' : a.closest('footer') ? 'Rodapé' : a.closest('header') ? 'Topo' : 'Corpo do texto';
+    var origem = location.pathname.indexOf('/artigos/') === 0 && location.pathname !== '/artigos/' ? 'artigo' : 'site';
+    if (window.gtag) {
+      gtag('event', canal === 'whatsapp' ? 'generate_lead' : 'contact_click', {
+        event_category: canal,
+        event_label: local + ' · ' + location.pathname,
+        link_local: local,
+        lead_source: origem,
+        page_path: location.pathname,
+        transport_type: 'beacon'
+      });
+    }
+    var k = 'gca_analytics_data_v1';
+    var d = JSON.parse(localStorage.getItem(k) || '{"events":[]}');
+    d.events = d.events || [];
+    var nomes = { whatsapp: 'WhatsApp', phone: 'Telefone', email: 'E-mail', instagram: 'Instagram' };
+    d.events.push({
+      id: 'cl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      timestamp: Date.now(),
+      type: 'click',
+      target: 'Conversão: ' + nomes[canal] + ' (' + local + ')',
+      path: location.pathname,
+      referrer: document.referrer ? (document.referrer.indexOf('google') > -1 ? 'Google' : document.referrer.indexOf('instagram') > -1 ? 'Instagram' : 'Outro') : 'Direto',
+      device: /Mobile|Android|iP(hone|od)/.test(navigator.userAgent) ? 'mobile' : 'desktop'
+    });
+    if (d.events.length > 1000) d.events = d.events.slice(-1000);
+    localStorage.setItem(k, JSON.stringify(d));
+  } catch (e) {}
+}, true);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
@@ -394,6 +438,7 @@ function topo(ativo = '') {
     <a href="/#faq">Perguntas</a>
     <a href="/#contact">Contato</a>
     <a href="/artigos/"${ativo === 'artigos' ? ' class="on"' : ''}>Artigos</a>
+    <a href="/calculadora-rescisao/"${ativo === 'calculadora' ? ' class="on"' : ''}>Calculadora</a>
     <a class="gc-nav-ig" href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a>
     <a class="gc-nav-cta" href="${SITE.whatsapp}" target="_blank" rel="noopener">Fale Comigo</a>
   </nav>
@@ -406,6 +451,7 @@ function topo(ativo = '') {
   <a href="/#faq">Perguntas</a>
   <a href="/#contact">Contato</a>
   <a href="/artigos/"${ativo === 'artigos' ? ' class="on"' : ''}>Artigos</a>
+  <a href="/calculadora-rescisao/"${ativo === 'calculadora' ? ' class="on"' : ''}>Calculadora</a>
   <a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram @gabrielcostaadvogado</a>
   <a class="gc-nav-cta" href="${SITE.whatsapp}" target="_blank" rel="noopener">Fale Comigo</a>
 </div>`;
@@ -415,8 +461,15 @@ function rodape() {
   return `<footer><div class="wrap">
   <div><b>Gabriel Costa Advogado</b>${esc(SITE.oab)}<br>${esc(SITE.endereco)}</div>
   <div>WhatsApp: <a href="${SITE.whatsapp}" target="_blank" rel="noopener">${esc(SITE.telefone)}</a><br>E-mail: <a href="mailto:${SITE.email}">${esc(SITE.email)}</a><br>Instagram: <a href="${SITE.instagram}" target="_blank" rel="noopener">@gabrielcostaadvogado</a></div>
-  <div><a href="/">Página inicial</a><br><a href="/artigos/">Todos os artigos</a><br><a href="/artigos/feed.xml">Feed RSS</a></div>
+  <div><a href="/">Página inicial</a><br><a href="/artigos/">Todos os artigos</a><br><a href="/calculadora-rescisao/">Calculadora de rescisão</a><br><a href="/artigos/feed.xml">Feed RSS</a></div>
 </div></footer>`;
+}
+
+function cardAutor() {
+  return `<section class="author">
+        <img src="${esc(SITE.foto)}" alt="Gabriel Costa, advogado" width="82" height="82">
+        <div><span class="author-label">Sobre o autor</span><b>Gabriel Costa</b><p>Advogado (${esc(SITE.oab)}), pós-graduado em Direito Previdenciário e em Direito das Famílias e Sucessões. Foi aprovado em dois concursos públicos federais para Tribunais Regionais do Trabalho e tem artigos publicados em revistas jurídicas. Atua em Direito Civil, Previdenciário, Trabalhista e Registro de Marcas, com escritório em Camamu/BA e atendimento presencial e on-line.</p><p class="author-links"><a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram @gabrielcostaadvogado</a></p></div>
+      </section>`;
 }
 
 function card(a) {
@@ -508,10 +561,7 @@ ${topo('artigos')}
 ${a.html}
       </div>
       <p class="note">Este conteúdo tem caráter exclusivamente informativo e não substitui a análise individual do seu caso por um advogado.</p>
-      <section class="author">
-        <img src="${esc(SITE.foto)}" alt="Gabriel Costa, advogado" width="82" height="82">
-        <div><span class="author-label">Sobre o autor</span><b>Gabriel Costa</b><p>Advogado (${esc(SITE.oab)}), pós-graduado em Direito Previdenciário e em Direito das Famílias e Sucessões. Foi aprovado em dois concursos públicos federais para Tribunais Regionais do Trabalho e tem artigos publicados em revistas jurídicas. Atua em Direito Civil, Previdenciário, Trabalhista e Registro de Marcas, com escritório em Camamu/BA e atendimento presencial e on-line.</p><p class="author-links"><a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram @gabrielcostaadvogado</a></p></div>
-      </section>
+      ${cardAutor()}
       <section class="cta">
         <h2>Ficou com alguma dúvida sobre o seu caso?</h2>
         <p>Cada situação tem detalhes próprios. Fale com o escritório e receba uma orientação sobre o seu caso.</p>
@@ -586,6 +636,7 @@ function sitemap(artigos) {
   } else {
     urls.push(`  <url><loc>${SITE_URL}/artigos/</loc></url>`);
   }
+  urls.push(`  <url><loc>${SITE_URL}/${CALC_SLUG}/</loc><lastmod>${CALC_ATUALIZADO}</lastmod></url>`);
   for (const a of artigos) urls.push(`  <url><loc>${a.url}</loc><lastmod>${a.atualizado}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
@@ -655,6 +706,10 @@ function main() {
     slug: a.slug, titulo: a.titulo, descricao: a.descricao, data: a.data, area: a.area, areaNome: a.areaNome, imagem: a.imagemSrc,
   }))));
   fs.writeFileSync(path.join(pastaArtigos, 'feed.xml'), feed(artigos));
+  fs.mkdirSync(path.join(DIST, CALC_SLUG), { recursive: true });
+  gerarCapa({ titulo: 'Calculadora de rescisão trabalhista', areaNome: 'Direito do Trabalho' }, path.join(DIST, CALC_SLUG, 'capa.png'));
+  fs.writeFileSync(path.join(DIST, CALC_SLUG, 'index.html'), paginaCalculadora({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
+  console.log(`  ✓ /${CALC_SLUG}/`);
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap(artigos));
   fs.writeFileSync(path.join(DIST, 'robots.txt'), robots());
 

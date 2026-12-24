@@ -44,6 +44,11 @@ Não repita o título com # no corpo.
 4. Conferir `https://gabrielcostaadvogado.netlify.app/artigos/<slug>/` e o `sitemap.xml`.
 5. Opcional: no Google Search Console, "Inspeção de URL" → "Solicitar indexação" para acelerar.
 
-## Atenção
+## Atenção: edição pelo Google AI Studio
 
-O projeto também é editado no Google AI Studio (app "LANDING PAGE", sincronizado com este repositório). Antes de editar pelo AI Studio, sincronizar com o GitHub para não sobrescrever `content/`, `scripts/`, `netlify.toml` e `package.json`.
+O projeto também é editado no Google AI Studio (app "LANDING PAGE", sincronizado com este repositório).
+
+- Antes de editar no AI Studio: ícone do GitHub → "Pull changes" (traz artigos e correções feitas por aqui).
+- Depois de editar no AI Studio: ícone do GitHub → "Push changes". O push na `main` publica o site sozinho.
+- Antes de editar por aqui, conferir se há mudanças no AI Studio ainda não enviadas ao GitHub.
+- Não reverter: página `/calculadora-rescisao/` (`scripts/calculadora.mjs`), painel de métricas sem senha padrão (`components/AdminMetrics.tsx`) e eventos de contato do GA4 (`analytics.ts` e `scripts/build-articles.mjs`).

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import Services from './components/Services';
@@ -9,8 +9,12 @@ import LatestArticles from './components/LatestArticles';
 import Contact from './components/Contact';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import AdminMetrics from './components/AdminMetrics';
-import ArticlesPortal from './components/ArticlesPortal';
 import { trackPageView } from './analytics';
+
+// Leitor de artigos usado na pré-visualização do AI Studio. No site publicado, os
+// artigos são páginas estáticas (scripts/build-articles.mjs); por isso ele é
+// carregado à parte, sem pesar na página inicial.
+const ArticlesPortal = lazy(() => import('./components/ArticlesPortal'));
 
 const App: React.FC = () => {
   const [currentPath, setCurrentPath] = useState<string>(() => {
@@ -120,7 +124,9 @@ const App: React.FC = () => {
     <div className="font-sans text-forest-900 bg-cream-50 overflow-x-hidden">
       <Header currentPath={currentPath} onNavigate={navigate} />
       {isArticlesRoute ? (
-        <ArticlesPortal pathname={currentPath} search={currentSearch} onNavigate={navigate} />
+        <Suspense fallback={null}>
+          <ArticlesPortal pathname={currentPath} search={currentSearch} onNavigate={navigate} />
+        </Suspense>
       ) : (
         <>
           <main>
