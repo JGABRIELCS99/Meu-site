@@ -1015,6 +1015,38 @@ section[id],footer[id]{scroll-margin-top:68px}
   }
 }
 </style>
+<style id="gc-calculator-banner">
+#root main .gc-calc { background: var(--ink); color: #f8f4ea; padding: 30px 0; }
+.gc-calc-inner { max-width: 1350px; margin-inline: auto; padding-inline: 22px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px; align-items: center; }
+.gc-calc-icon { width: 40px; height: 40px; color: #d6b572; }
+#root main .gc-calc h2 { color: #f8f4ea; font-size: clamp(28px, 3.4vw, 44px); margin: 0 0 6px; }
+#root main .gc-calc h2::after { display: none; }
+.gc-calc p { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.5; color: #d9d4c7; }
+.gc-calc-btn { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 12px 22px; border-radius: 7px; background: #dfbb78; color: var(--ink); font-weight: 600; font-size: 16px; text-decoration: none; transition: background .2s; }
+.gc-calc-btn:hover { background: #ebcd92; }
+.gc-calc-btn:focus-visible { outline: 3px solid #f8f4ea; outline-offset: 2px; }
+@media (min-width: 768px) {
+  .gc-calc-inner { grid-template-columns: auto minmax(0, 1fr) auto; gap: 26px; }
+  .gc-calc-btn { grid-column: auto; white-space: nowrap; }
+}
+@media (min-width: 1024px) { .gc-header { display: flex; align-items: center; } }
+/* Menu do computador com o item Calculadora: cabe em uma linha em telas menores */
+.gc-header .gc-brand, .gc-header a[href*="wa.me"] { white-space: nowrap; flex-shrink: 0; }
+@media (min-width: 1101px) and (max-width: 1500px) {
+  .gc-header .container { padding-inline: 24px; gap: 20px; }
+  .gc-header .gc-brand { gap: 12px; }
+  .gc-header .gc-brand > span { font-size: 42px; padding-right: 13px; }
+  .gc-header .gc-brand strong { font-size: 14px; }
+  .gc-header .hidden.md\:flex { gap: 14px; }
+  .gc-header .hidden.md\:flex > button, .gc-header .hidden.md\:flex > a { font-size: 15px; letter-spacing: 0; }
+}
+@media (max-width: 1240px) {
+  .gc-header .hidden.md\:flex { display: none; }
+  .gc-header button.md\:hidden { display: block; }
+  .gc-header > div.absolute.md\:hidden { display: flex; max-height: calc(100dvh - 62px); overflow: auto; }
+}
+@media (min-width: 1024px) { #root main .gc-calc { padding: 40px 0; } .gc-calc-icon { width: 56px; height: 56px; } }
+</style>
 </head>
   <body>
     <div id="root"></div>

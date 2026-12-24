@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useState, useEffect } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import Services from './components/Services';
+import CalculatorBanner from './components/CalculatorBanner';
 import About from './components/About';
 import CoverageArea from './components/CoverageArea';
 import FAQ from './components/FAQ';
@@ -132,6 +133,7 @@ const App: React.FC = () => {
           <main>
             <Hero />
             <Services />
+            <CalculatorBanner />
             <About />
             <CoverageArea />
             <LatestArticles onNavigate={navigate} />

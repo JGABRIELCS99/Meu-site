@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Menu, X, Instagram } from 'lucide-react';
 import { CONTACT_DATA } from '../constants';
 import { trackConversion } from '../analytics';
+import { CALCULATOR_URL } from './CalculatorBanner';
 
 interface HeaderProps {
   currentPath?: string;
@@ -86,6 +87,15 @@ const Header: React.FC<HeaderProps> = ({ currentPath = '/', onNavigate }) => {
             Artigos
           </a>
 
+          <a
+            href={CALCULATOR_URL}
+            target={import.meta.env.DEV ? '_blank' : undefined}
+            rel="noopener"
+            className="text-sm font-medium tracking-wide hover:text-gold-500 transition-colors text-cream-100"
+          >
+            Calculadora
+          </a>
+
           {/* Action Buttons: Instagram & Fale Comigo */}
           <div className="flex items-center gap-3">
             <a
@@ -150,7 +160,17 @@ const Header: React.FC<HeaderProps> = ({ currentPath = '/', onNavigate }) => {
           >
             Artigos
           </a>
-          
+
+          <a
+            href={CALCULATOR_URL}
+            target={import.meta.env.DEV ? '_blank' : undefined}
+            rel="noopener"
+            onClick={() => setIsMenuOpen(false)}
+            className="text-left hover:text-gold-500 py-2 border-b border-forest-800 text-cream-100"
+          >
+            Calculadora de rescisão
+          </a>
+
           {/* Action Buttons in Mobile: Instagram + Fale Comigo */}
           <div className="flex flex-col gap-2.5 mt-2">
             <a
