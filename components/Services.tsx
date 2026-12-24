@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { FileText, ArrowLeft, BookOpen, ArrowRight } from 'lucide-react';
-import { SERVICES, CONTACT_DATA } from '../constants';
+import { FileText, ArrowLeft, BookOpen, ArrowRight, Scale, HandHeart, BriefcaseBusiness, House, UsersRound } from 'lucide-react';
+import { SERVICES } from '../constants';
 import { ARTICLES_DETAILS } from '../articlesDetails';
 import ArticlePage from './ArticlePage';
 
@@ -48,7 +48,7 @@ const Services: React.FC = () => {
   // 2. Render Themes Page for a Specific Selected Area
   if (activeService) {
     return (
-      <section id="services" className="pt-10 pb-12 md:pt-12 md:pb-14 bg-white relative">
+      <section id="services" className="gc-services pt-10 pb-12 md:pt-12 md:pb-14 relative">
         <div className="container mx-auto px-6">
           
           {/* Back Button & Quick Area Switch Bar */}
@@ -107,14 +107,6 @@ const Services: React.FC = () => {
               </div>
             </div>
             
-            <a
-              href={CONTACT_DATA.whatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="bg-gold-500 hover:bg-gold-600 text-white font-bold px-6 py-3.5 rounded-full shrink-0 transition-all shadow-sm flex items-center gap-2 text-sm md:text-base cursor-pointer hover:shadow-md"
-            >
-              Consultar Especialista
-            </a>
           </div>
 
           {/* Themes Grid for Selected Area */}
@@ -166,48 +158,47 @@ const Services: React.FC = () => {
 
   // 3. Render Main View with 1 Card for Each Area
   return (
-    <section id="services" className="pt-10 pb-12 md:pt-12 md:pb-14 bg-white relative">
+    <section id="services" className="gc-services pt-10 pb-12 md:pt-12 md:pb-14 relative">
       <div className="container mx-auto px-6">
-        <div className="text-center mb-10">
-          <span className="text-gold-600 text-xs font-bold tracking-widest uppercase bg-gold-50 border border-gold-100 px-4 py-1.5 rounded-full inline-block mb-3">
-            Especialidades Jurídicas
-          </span>
+        <div className="gc-services-title">
           <h2 className="font-serif text-3xl md:text-4xl font-bold text-forest-900 mb-4">
             Áreas de Atuação
           </h2>
           <div className="w-24 h-1 bg-gold-500 mx-auto rounded-full mb-6"></div>
           <p className="text-gray-600 max-w-2xl mx-auto text-base">
-            Atuação técnica e personalizada para defender seus direitos. Clique em <strong className="text-forest-900 font-semibold">"Ver temas relacionados"</strong> em qualquer área para conferir os assuntos em destaque.
+            Atuação jurídica em áreas essenciais, com atendimento personalizado e foco na defesa dos seus direitos.
           </p>
         </div>
 
         {/* 4 Area Cards Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
+        <div className="gc-services-grid">
           {SERVICES.map((service) => (
             <div
               key={service.id}
-              className="bg-cream-50/70 hover:bg-cream-50 rounded-3xl p-8 border border-gold-100/80 hover:border-gold-400 transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 flex flex-col justify-between group"
+              className="gc-service-card p-8 flex flex-col justify-between group"
               id={`service-card-${service.id}`}
             >
               <div>
                 {/* Icon & Badge */}
                 <div className="flex justify-between items-start mb-6">
-                  <div className="p-4 bg-white rounded-2xl shadow-sm text-gold-500 border border-gold-100 group-hover:bg-gold-500 group-hover:text-white transition-all duration-300">
-                    {service.icon}
+                  <div className="gc-service-icon text-gold-500">
+                    <span className="gc-service-icon-mobile">
+                    {{civil: <Scale aria-hidden="true" />, previdenciario: <HandHeart aria-hidden="true" />, trabalhista: <BriefcaseBusiness aria-hidden="true" />, marcas: <span className="gc-registered" aria-hidden="true">®</span>}[service.id]}
+                    </span>
+                    <span className="gc-service-icon-desktop">
+                      {{ civil: <House aria-hidden="true" />, previdenciario: <UsersRound aria-hidden="true" />, trabalhista: <Scale aria-hidden="true" />, marcas: <span className="gc-registered" aria-hidden="true">®</span> }[service.id]}
+                    </span>
                   </div>
-                  <span className="text-[11px] font-bold text-forest-800 bg-white border border-gold-100 px-3 py-1 rounded-full shadow-2xs">
-                    {service.articles.length} temas jurídicos
-                  </span>
                 </div>
 
                 {/* Title */}
                 <h3 className="font-serif text-2xl font-bold text-forest-900 mb-3 group-hover:text-gold-600 transition-colors">
-                  {service.title}
+                  {service.id === "trabalhista" ? "Trabalhista" : service.title}
                 </h3>
 
                 {/* Description */}
                 <p className="text-gray-600 text-sm leading-relaxed mb-6">
-                  {service.description}
+                  {{ civil: 'Relações, contratos, responsabilidade civil, consumo, família e sucessões.', previdenciario: 'Aposentadorias, benefícios e demais direitos previdenciários.', trabalhista: 'Direitos e obrigações nas relações de trabalho.', marcas: 'Proteção da sua marca no INPI, com segurança e orientação jurídica.' }[service.id] ?? service.description}
                 </p>
               </div>
 
@@ -222,14 +213,6 @@ const Services: React.FC = () => {
                   <ArrowRight size={16} className="ml-auto group-hover/btn:translate-x-1 transition-transform" />
                 </button>
 
-                <a
-                  href={CONTACT_DATA.whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full bg-white hover:bg-gold-50 text-forest-900 hover:text-gold-600 border border-gold-200/80 font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all text-xs cursor-pointer"
-                >
-                  Consultar Especialista
-                </a>
               </div>
             </div>
           ))}

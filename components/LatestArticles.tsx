@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen } from 'lucide-react';
 
@@ -22,32 +23,68 @@ const formatarData = (iso: string) => {
   return `${d} ${MESES[m - 1]} ${a}`;
 };
 
-const LatestArticles: React.FC = () => {
-  const [artigos, setArtigos] = useState<ArticleSummary[]>([]);
+const AREAS: Record<string, string> = {
+  previdenciario: 'Direito Previdenciário',
+  trabalhista: 'Direito do Trabalho',
+  familia: 'Direito de Família',
+  consumidor: 'Direito do Consumidor',
+  civil: 'Direito Civil',
+  sucessoes: 'Sucessões e Inventário',
+  imobiliario: 'Direito Imobiliário',
+  marcas: 'Marcas e Propriedade Intelectual',
+};
+
+const previewArticles = import.meta.env.DEV
+  ? Object.entries(import.meta.glob('../content/artigos/*.md', { eager: true, query: '?raw', import: 'default' }))
+      .flatMap(([file, raw]) => {
+        const front = String(raw).match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+        if (!front || /^rascunho:\s*true/im.test(front)) return [];
+        const field = (name: string) => front.match(new RegExp('^' + name + ': *(.+)$', 'm'))?.[1].trim().replace(/^["']|["']$/g, '') ?? '';
+        const slug = field('slug') || file.split('/').pop()!.replace(/\.md$/, '');
+        const area = field('area');
+        return [{ slug, titulo: field('titulo'), descricao: field('descricao'), data: field('data'), area, areaNome: AREAS[area] || 'Conteúdo jurídico', imagem: '' }];
+      }).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 3)
+  : [];
+
+interface LatestArticlesProps {
+  onNavigate?: (path: string) => void;
+}
+
+const LatestArticles: React.FC<LatestArticlesProps> = ({ onNavigate }) => {
+  const [artigos, setArtigos] = useState<ArticleSummary[]>(previewArticles);
 
   useEffect(() => {
+    if (import.meta.env.DEV) return;
     fetch('/artigos/index.json')
       .then((r) => (r.ok ? r.json() : []))
       .then((lista) => setArtigos(Array.isArray(lista) ? lista.slice(0, 3) : []))
       .catch(() => setArtigos([]));
   }, []);
 
-  // Sem artigos publicados (ou na pré-visualização do AI Studio), a seção não aparece.
+  // Sem artigos publicados, a seção não aparece.
   if (artigos.length === 0) return null;
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (import.meta.env.DEV && onNavigate) {
+      e.preventDefault();
+      onNavigate(path);
+    }
+  };
 
   return (
     <section id="artigos" className="py-20 bg-cream-100">
       <div className="container mx-auto px-6 max-w-6xl">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
-          <div>
+        <div className="flex flex-col items-center text-center gap-4 mb-10">
+          <div className="flex flex-col items-center">
             <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">
               <BookOpen size={14} /> Conteúdo jurídico
             </span>
-            <h2 className="font-serif text-3xl md:text-4xl font-bold text-forest-900 mt-2">Artigos recentes</h2>
-            <p className="text-gray-600 mt-2 max-w-xl">Explicações claras sobre os seus direitos, escritas pelo Dr. Gabriel Costa.</p>
+            <h2 className="font-serif text-3xl md:text-4xl font-bold text-forest-900 mt-2 text-center">Artigos recentes</h2>
+            <p className="text-gray-600 mt-2 max-w-xl mx-auto text-center">Explicações claras sobre os seus direitos, escritas pelo Dr. Gabriel Costa.</p>
           </div>
           <a
             href="/artigos/"
+            onClick={(e) => handleLinkClick(e, '/artigos/')}
             className="inline-flex items-center gap-2 text-forest-800 font-semibold hover:text-gold-600 transition-colors"
           >
             Ver todos os artigos <ArrowRight size={18} />
@@ -59,9 +96,10 @@ const LatestArticles: React.FC = () => {
             <a
               key={a.slug}
               href={`/artigos/${a.slug}/`}
+              onClick={(e) => handleLinkClick(e, `/artigos/${a.slug}/`)}
               className="group bg-white rounded-2xl overflow-hidden border border-gold-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col"
             >
-              <img src={a.imagem} alt={a.titulo} loading="lazy" className="w-full aspect-video object-cover" />
+              {a.imagem ? <img src={a.imagem} alt={a.titulo} loading="lazy" className="w-full aspect-video object-cover" /> : <div className="gc-article-cover" aria-hidden="true"><BookOpen size={24} /></div>}
               <div className="p-5 flex flex-col flex-1">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-gold-600">{a.areaNome}</span>
                 <h3 className="font-serif text-xl font-bold text-forest-900 mt-1 mb-2 leading-snug group-hover:text-gold-600 transition-colors">

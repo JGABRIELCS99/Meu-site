@@ -15,7 +15,6 @@
 // Veja CLAUDE.md para o formato completo.
 // =====================================================================
 
-import { paginaCalculadora, CALC_SLUG, CALC_ATUALIZADO } from './calculadora.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -202,17 +201,17 @@ function gerarCapa(artigo, destino) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0F2F24"/><stop offset="1" stop-color="#0A2218"/>
+      <stop offset="0" stop-color="#0b2119"/><stop offset="1" stop-color="#16382b"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="675" fill="url(#bg)"/>
-  <circle cx="1130" cy="600" r="260" fill="#C5A059" fill-opacity="0.07"/>
+  <circle cx="1130" cy="600" r="260" fill="#c9a45c" fill-opacity="0.07"/>
   <circle cx="60" cy="40" r="180" fill="#FFFFFF" fill-opacity="0.03"/>
-  <rect x="80" y="80" width="6" height="515" fill="#C5A059"/>
-  <text x="120" y="128" font-family="Inter" font-weight="600" font-size="22" letter-spacing="4" fill="#C5A059">${esc(artigo.areaNome.toUpperCase())}</text>
-  ${linhas.map((l, i) => `<text x="120" y="${(yInicial + i * alturaLinha).toFixed(1)}" font-family="Playfair Display" font-weight="700" font-size="${tamanho}" fill="#F9F7F2">${esc(l)}</text>`).join('\n  ')}
-  <text x="120" y="560" font-family="Playfair Display" font-weight="700" font-size="30" fill="#F9F7F2">Gabriel Costa</text>
-  <text x="120" y="592" font-family="Inter" font-weight="400" font-size="20" letter-spacing="2" fill="#C5A059">ADVOGADO · ${esc(SITE.oab)}</text>
+  <rect x="80" y="80" width="6" height="515" fill="#c9a45c"/>
+  <text x="120" y="128" font-family="Inter" font-weight="600" font-size="22" letter-spacing="4" fill="#dfbb78">${esc(artigo.areaNome.toUpperCase())}</text>
+  ${linhas.map((l, i) => `<text x="120" y="${(yInicial + i * alturaLinha).toFixed(1)}" font-family="Playfair Display" font-weight="700" font-size="${tamanho}" fill="#f4f1e9">${esc(l)}</text>`).join('\n  ')}
+  <text x="120" y="560" font-family="Playfair Display" font-weight="700" font-size="30" fill="#f4f1e9">Gabriel Costa</text>
+  <text x="120" y="592" font-family="Inter" font-weight="400" font-size="20" letter-spacing="2" fill="#dfbb78">ADVOGADO · ${esc(SITE.oab)}</text>
 </svg>`;
 
   const resvg = new Resvg(svg, {
@@ -227,84 +226,108 @@ function gerarCapa(artigo, destino) {
 }
 
 // ---------------------------------------------------------------------
-// Layout comum (cabeçalho, rodapé, estilos)
+// Layout comum (cabeçalho, rodapé, estilos) — alinhado ao novo padrão visual
 // ---------------------------------------------------------------------
 const CSS = `
-:root{--forest:#0F2F24;--forest-d:#0A2218;--gold:#C5A059;--gold-d:#B08D55;--cream:#F9F7F2;--cream2:#F2EFE9;--text:#2b2f2c;--muted:#5f6b64;--line:#e7dfcd}
+:root{--paper:#f4f1e9;--wash:#eee9e0;--card:#f8f5ee;--ink:#0b2119;--green:#16382b;--gold:#c9a45c;--gold-d:#856024;--gold-b:#ae8240;--border:#d6c8ad;--muted:#4c5851;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Montserrat',system-ui,sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--cream);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:18px;line-height:1.75;-webkit-font-smoothing:antialiased}
-a{color:var(--forest)}img{max-width:100%;height:auto}
-.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
-.top{background:var(--forest-d);position:sticky;top:0;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.15)}
-.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
-.brand img{width:42px;height:42px;object-fit:contain}
-.brand b{display:block;font-family:'Playfair Display',serif;color:var(--cream);letter-spacing:.05em;font-size:17px;line-height:1.1}
-.brand small{display:block;color:var(--gold);font-size:9px;letter-spacing:.22em;text-transform:uppercase}
-.nav{display:flex;align-items:center;gap:22px;font-size:14px}
-.nav a{color:#e9e4d8;text-decoration:none}.nav a:hover,.nav a.on{color:var(--gold)}
-.btn{display:inline-block;background:var(--gold);color:#fff!important;text-decoration:none;font-weight:600;border-radius:16px 0 16px 0;padding:10px 20px;font-size:14px}
-.btn:hover{background:var(--gold-d)}
-@media(max-width:820px){.nav a:not(.btn){display:none}}
-.crumbs{font-size:13px;color:var(--muted);margin:28px 0 0}.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{color:var(--gold-d)}
-.hero{max-width:760px;margin:0 auto;padding:28px 0 8px}
-.tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-d);background:#f5ecd9;border:1px solid #ead9b5;border-radius:999px;padding:4px 14px;text-decoration:none}
-h1{font-family:'Playfair Display',serif;color:var(--forest-d);font-size:clamp(30px,5vw,46px);line-height:1.15;margin:16px 0 14px}
-.lead{font-size:20px;color:#3d4641;margin:0 0 18px}
-.meta{font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
-.meta img{width:34px;height:34px;border-radius:50%;object-fit:cover}
-.cover{max-width:860px;margin:28px auto 0;border-radius:18px;overflow:hidden;box-shadow:0 12px 30px rgba(10,34,24,.18)}
-.cover img{display:block;width:100%}
-.layout{max-width:760px;margin:0 auto}
-.toc{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:18px 22px;margin:34px 0 8px;font-size:16px}
-.toc strong{font-family:'Playfair Display',serif;color:var(--forest-d);font-size:18px}
-.toc ol{margin:8px 0 0;padding-left:20px}.toc a{text-decoration:none}.toc a:hover{color:var(--gold-d)}
-.content h2{font-family:'Playfair Display',serif;color:var(--forest-d);font-size:30px;line-height:1.25;margin:44px 0 12px;scroll-margin-top:90px}
-.content h3{font-family:'Playfair Display',serif;color:var(--forest);font-size:23px;margin:30px 0 8px}
-.content p{margin:0 0 18px}
-.content ul,.content ol{padding-left:24px;margin:0 0 20px}.content li{margin:6px 0}
-.content blockquote{margin:24px 0;padding:14px 22px;background:#fff;border-left:4px solid var(--gold);border-radius:0 12px 12px 0;font-size:16px;color:#3d4641}
-.content blockquote p:last-child{margin:0}
-.content table{width:100%;border-collapse:collapse;font-size:16px;margin:10px 0 24px;background:#fff}
-.content th,.content td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
-.content th{background:var(--forest);color:var(--cream)}
-.content a{color:var(--gold-d);font-weight:500}
-.content hr{border:0;border-top:1px solid var(--line);margin:36px 0}
-.note{font-size:14px;color:var(--muted);background:var(--cream2);border-radius:12px;padding:14px 18px;margin:36px 0}
-.author{display:flex;gap:18px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin:30px 0}
-.author img{width:84px;height:84px;border-radius:50%;object-fit:cover;flex-shrink:0}
-.author b{font-family:'Playfair Display',serif;font-size:20px;color:var(--forest-d)}
-.author p{margin:4px 0 0;font-size:15px;line-height:1.6;color:#4a524e}
-.author{align-items:flex-start}
-.author-label{display:block;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-d);margin-bottom:2px}
-.author .author-links{margin-top:8px}
-.author .author-links a{color:var(--gold-d);font-weight:600;text-decoration:none}
-@media(max-width:520px){.author{flex-direction:column;align-items:center;text-align:center}}
-.cta{background:var(--forest-d);color:var(--cream);border-radius:22px;padding:34px 28px;text-align:center;margin:34px 0}
-.cta h2{font-family:'Playfair Display',serif;color:#fff;font-size:28px;margin:0 0 8px}
-.cta p{margin:0 auto 20px;max-width:560px;color:#d9d4c7;font-size:16px}
-.cta .btn{font-size:15px;padding:13px 28px}
-.related h2,.list-head h2{font-family:'Playfair Display',serif;color:var(--forest-d);font-size:26px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px;margin:16px 0 50px}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
-.card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(10,34,24,.12)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}img{max-width:100%;height:auto}
+.wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+.gc-header{background:var(--ink);position:sticky;top:0;z-index:50;min-height:76px;display:flex;align-items:center}
+.gc-header .wrap{width:100%;max-width:1440px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 24px}
+.gc-brand{display:inline-flex;align-items:center;gap:14px;min-width:0;color:#f8f4ea;font-family:var(--serif);text-decoration:none}
+.gc-brand>span{color:#dfbb78;font-size:40px;letter-spacing:-.13em;line-height:1;padding-right:15px;border-right:1px solid #b68b50}
+.gc-brand strong{font-size:15px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;white-space:nowrap}
+.gc-brand i{color:#dfbb78;font-style:normal;margin:0 3px}
+.gc-nav{display:flex;align-items:center;gap:18px}
+.gc-nav a{color:#f2efe9;font-family:var(--serif);font-size:17px;white-space:nowrap;transition:color .15s}
+.gc-nav a:hover,.gc-nav a.on{color:#e0c27a}
+.gc-nav .gc-nav-ig{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid rgba(197,160,89,.6);border-radius:14px 0 14px 0;color:#e0c27a;font-family:var(--sans);font-size:12px;font-weight:600}
+.gc-nav .gc-nav-ig:hover{background:rgba(197,160,89,.18);color:#fff}
+.gc-nav .gc-nav-cta{background:#d9b779;color:var(--ink)!important;padding:9px 18px;border-radius:5px;font-family:var(--serif);font-size:16px;font-weight:600}
+.gc-nav .gc-nav-cta:hover{background:#e5c890}
+.gc-mob-btn{display:none;background:none;border:0;color:#dfbb78;font-size:26px;line-height:1;cursor:pointer;padding:6px}
+.gc-mob-drawer{display:none;background:var(--ink);border-top:1px solid #16382b;padding:16px 24px 22px}
+.gc-mob-drawer.open{display:flex;flex-direction:column;gap:10px}
+.gc-mob-drawer a{color:#f2efe9;padding:8px 0;border-bottom:1px solid #16382b;font-size:15px}
+.gc-mob-drawer a.on{color:#dfbb78;font-weight:600}
+.gc-mob-drawer a.gc-nav-cta{background:#d9b779;color:var(--ink);text-align:center;border:0;border-radius:5px;padding:11px;font-weight:700;margin-top:6px}
+@media(max-width:1060px){.gc-nav{display:none}.gc-mob-btn{display:block}.gc-brand strong{font-size:13px}}
+.page-hero{background:var(--wash);border-bottom:1px solid var(--border);padding:40px 0 34px;text-align:center}
+.page-hero .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#795d2e}
+.page-hero h1{font-family:var(--serif);color:var(--ink);font-size:clamp(38px,5vw,58px);font-weight:700;line-height:1.02;margin:10px 0 12px}
+.page-hero h1:after{content:"";display:block;width:36px;height:2px;background:var(--gold-b);margin:10px auto 0}
+.page-hero p{color:#34423a;max-width:640px;margin:0 auto;font-size:15px;line-height:1.6}
+.topbar{padding:24px 0 0}
+.back-home{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--green);border-bottom:1px solid var(--gold);padding-bottom:3px}
+.back-home:hover{color:var(--gold-d)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 24px}
+.filters a{font-size:12px;font-weight:600;border:1px solid var(--border);background:transparent;border-radius:5px;padding:8px 14px;color:var(--ink)}
+.filters a.on,.filters a:hover{background:var(--ink);color:#f8f4ea;border-color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:18px;margin:0 0 56px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
+.card:hover{border-color:var(--gold);transform:translateY(-2px)}
 .card img{aspect-ratio:16/9;object-fit:cover;width:100%;display:block}
-.card div{padding:16px 18px 20px}
-.card span{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-d)}
-.card h3{font-family:'Playfair Display',serif;font-size:20px;line-height:1.3;color:var(--forest-d);margin:6px 0 8px}
-.card p{font-size:15px;line-height:1.55;color:#555f5a;margin:0}
-.card time{display:block;font-size:13px;color:var(--muted);margin-top:10px}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
-.filters a{font-size:13px;text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;color:var(--forest)}
-.filters a.on,.filters a:hover{background:var(--forest);color:var(--cream);border-color:var(--forest)}
-.page-hero{background:var(--forest-d);color:var(--cream);padding:48px 0 44px}
-.page-hero h1{color:#fff;margin:6px 0 10px}
-.page-hero p{color:#d9d4c7;max-width:640px;margin:0;font-size:18px}
-.empty{background:#fff;border:1px dashed var(--line);border-radius:18px;padding:40px;text-align:center;color:var(--muted);margin:30px 0 60px}
-footer{background:var(--forest-d);color:#cfc9bb;font-size:14px;padding:36px 0;margin-top:20px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
-footer a{color:var(--gold);text-decoration:none}
-footer b{color:#fff;font-family:'Playfair Display',serif;font-size:17px}
+.card div{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}
+.card span{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-d)}
+.card h3{font-family:var(--serif);font-size:24px;font-weight:700;line-height:1.15;color:var(--ink);margin:6px 0 8px}
+.card:hover h3{color:var(--gold-d)}
+.card p{font-size:13.5px;line-height:1.55;color:#34423a;margin:0;flex:1}
+.card time{display:block;font-size:12px;color:#5f6b64;margin-top:14px}
+.crumbs{font-size:12.5px;color:#5f6b64;margin:24px 0 18px}
+.crumbs a:hover{color:var(--gold-d);text-decoration:underline}
+.hero{max-width:780px;margin:0 auto;padding:0 0 8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#795d2e;background:var(--wash);border:1px solid var(--border);border-radius:5px;padding:5px 11px}
+.hero h1{font-family:var(--serif);color:var(--ink);font-size:clamp(32px,5vw,48px);font-weight:700;line-height:1.08;margin:14px 0 12px}
+.lead{font-size:16.5px;line-height:1.55;color:#34423a;margin:0 0 16px}
+.meta{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:12px 0}
+.meta img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--gold)}
+.cover{max-width:780px;margin:22px auto 0;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.cover img{display:block;width:100%}
+.layout{max-width:780px;margin:0 auto;padding-bottom:36px}
+.toc{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:8px;padding:16px 20px;margin:24px 0;font-size:14px}
+.toc strong{font-family:var(--serif);color:var(--ink);font-size:20px}
+.toc ol{margin:8px 0 0;padding-left:18px}.toc li{margin:4px 0}.toc a{color:var(--green)}.toc a:hover{color:var(--gold-d);text-decoration:underline}
+.content{font-size:16px;line-height:1.72;color:#26312c}
+.content h2{font-family:var(--serif);color:var(--ink);font-size:clamp(26px,3.4vw,34px);font-weight:700;line-height:1.15;margin:34px 0 10px;scroll-margin-top:90px}
+.content h2:after{content:"";display:block;width:28px;height:2px;background:var(--gold-b);margin-top:6px}
+.content h3{font-family:var(--serif);color:var(--green);font-size:23px;font-weight:700;margin:24px 0 8px}
+.content p{margin:0 0 16px}
+.content ul,.content ol{padding-left:22px;margin:0 0 18px}.content li{margin:6px 0}
+.content blockquote{margin:22px 0;padding:14px 18px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;font-size:14.5px;color:#34423a}
+.content blockquote p:last-child{margin:0}
+.content table{width:100%;border-collapse:collapse;font-size:14.5px;margin:14px 0 22px;background:var(--card)}
+.content th,.content td{border:1px solid var(--border);padding:10px 12px;text-align:left;vertical-align:top}
+.content th{background:var(--ink);color:var(--paper);font-weight:600}
+.content a{color:var(--gold-d);font-weight:600;text-decoration:underline}
+.content a.btn{display:inline-block;background:var(--green);color:#fff!important;text-decoration:none;font-weight:600;border-radius:5px;padding:12px 22px!important;font-size:14px!important}
+.content a.btn:hover{background:#22513d}
+.content hr{border:0;border-top:1px solid var(--border);margin:30px 0}
+.note{font-size:13.5px;color:var(--muted);background:var(--wash);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin:28px 0}
+.author{display:flex;gap:18px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px;margin:24px 0}
+.author img{width:82px;height:82px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);flex-shrink:0}
+.author-label{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-d);margin-bottom:2px}
+.author b{font-family:var(--serif);font-size:24px;color:var(--ink)}
+.author p{margin:4px 0 0;font-size:14px;line-height:1.55;color:#34423a}
+.author .author-links{margin-top:8px}
+.author .author-links a{color:var(--gold-d);font-weight:600}
+@media(max-width:560px){.author{flex-direction:column;align-items:center;text-align:center}}
+.cta{background:var(--ink);color:var(--paper);border-radius:8px;padding:30px 24px;text-align:center;margin:28px 0}
+.cta h2{font-family:var(--serif);color:#fff;font-size:clamp(26px,3.5vw,34px);font-weight:700;margin:0 0 8px}
+.cta p{margin:0 auto 18px;max-width:540px;color:#d9d4c7;font-size:14.5px}
+.cta .btn{display:inline-block;background:#d9b779;color:var(--ink)!important;font-weight:700;font-size:14px;padding:13px 22px;border-radius:5px}
+.cta .btn:hover{background:#e5c890}
+.back-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:13.5px;font-weight:600;color:var(--green)}
+.back-links a:hover{color:var(--gold-d)}
+.related{margin-top:28px;padding-top:28px;border-top:1px solid var(--border)}
+.related h2{font-family:var(--serif);color:var(--ink);font-size:32px;font-weight:700;margin:0 0 18px}
+.related h2:after{content:"";display:block;width:31px;height:2px;background:var(--gold-b);margin-top:6px}
+.empty{background:var(--card);border:1px dashed var(--border);border-radius:8px;padding:40px;text-align:center;color:var(--muted);margin:30px 0 60px}
+footer{background:var(--ink);color:#e9e4d8;font-size:13.5px;padding:34px 0;margin-top:20px;border-top:2px solid var(--gold)}
+footer .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+footer a{color:#dfbb78}footer a:hover{color:#fff;text-decoration:underline}
+footer b{color:#fff;font-family:var(--serif);font-size:20px;display:block;margin-bottom:6px}
 `;
 
 function head({ titulo, descricao, url, imagem, tipo = 'website', jsonld = [], extra = '' }) {
@@ -352,52 +375,9 @@ function head({ titulo, descricao, url, imagem, tipo = 'website', jsonld = [], e
     localStorage.setItem(k, JSON.stringify(d));
   } catch(e){}
 </script>
-<script>
-// Medição de contatos: cada clique em WhatsApp / telefone / e-mail / Instagram vira
-// um evento no GA4. WhatsApp = "generate_lead" (marque como evento-chave no GA4).
-document.addEventListener('click', function (ev) {
-  try {
-    var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-    if (!a) return;
-    var h = a.getAttribute('href') || '';
-    var canal = h.indexOf('wa.me') > -1 || h.indexOf('api.whatsapp.com') > -1 ? 'whatsapp'
-      : h.indexOf('tel:') === 0 ? 'phone'
-      : h.indexOf('mailto:') === 0 ? 'email'
-      : h.indexOf('instagram.com') > -1 ? 'instagram' : '';
-    if (!canal) return;
-    var local = a.closest('.cta') ? 'CTA do artigo' : a.closest('footer') ? 'Rodapé' : a.closest('header') ? 'Topo' : 'Corpo do texto';
-    var origem = location.pathname.indexOf('/artigos/') === 0 && location.pathname !== '/artigos/' ? 'artigo' : 'site';
-    if (window.gtag) {
-      gtag('event', canal === 'whatsapp' ? 'generate_lead' : 'contact_click', {
-        event_category: canal,
-        event_label: local + ' · ' + location.pathname,
-        link_local: local,
-        lead_source: origem,
-        page_path: location.pathname,
-        transport_type: 'beacon'
-      });
-    }
-    var k = 'gca_analytics_data_v1';
-    var d = JSON.parse(localStorage.getItem(k) || '{"events":[]}');
-    d.events = d.events || [];
-    var nomes = { whatsapp: 'WhatsApp', phone: 'Telefone', email: 'E-mail', instagram: 'Instagram' };
-    d.events.push({
-      id: 'cl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      timestamp: Date.now(),
-      type: 'click',
-      target: 'Conversão: ' + nomes[canal] + ' (' + local + ')',
-      path: location.pathname,
-      referrer: document.referrer ? (document.referrer.indexOf('google') > -1 ? 'Google' : document.referrer.indexOf('instagram') > -1 ? 'Instagram' : 'Outro') : 'Direto',
-      device: /Mobile|Android|iP(hone|od)/.test(navigator.userAgent) ? 'mobile' : 'desktop'
-    });
-    if (d.events.length > 1000) d.events = d.events.slice(-1000);
-    localStorage.setItem(k, JSON.stringify(d));
-  } catch (e) {}
-}, true);
-</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 <style>${CSS.replace(/\n/g, '')}</style>
 ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('\n')}
 ${extra}
@@ -405,32 +385,38 @@ ${extra}
 }
 
 function topo(ativo = '') {
-  return `<header class="top"><div class="wrap">
-  <a class="brand" href="/"><img src="${esc(SITE.logo)}" alt="Logo Gabriel Costa Advogado" width="42" height="42"><span><b>GABRIEL COSTA</b><small>Advocacia Especializada</small></span></a>
-  <nav class="nav">
+  return `<header class="gc-header"><div class="wrap">
+  <a class="gc-brand" href="/"><span aria-hidden="true">GC</span><strong>Gabriel Costa <i>|</i> Advogado</strong></a>
+  <nav class="gc-nav" aria-label="Navegação principal">
     <a href="/#about">Sobre Mim</a>
     <a href="/#services">Áreas de Atuação</a>
-    <a href="/artigos/"${ativo === 'artigos' ? ' class="on"' : ''}>Artigos</a>
-    <a href="/calculadora-rescisao/"${ativo === 'calculadora' ? ' class="on"' : ''}>Calculadora</a>
+    <a href="/#coverage">Onde Atendo</a>
+    <a href="/#faq">Perguntas</a>
     <a href="/#contact">Contato</a>
-    <a class="btn" href="${SITE.whatsapp}" target="_blank" rel="noopener">Fale Comigo</a>
+    <a href="/artigos/"${ativo === 'artigos' ? ' class="on"' : ''}>Artigos</a>
+    <a class="gc-nav-ig" href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a>
+    <a class="gc-nav-cta" href="${SITE.whatsapp}" target="_blank" rel="noopener">Fale Comigo</a>
   </nav>
-</div></header>`;
+  <button class="gc-mob-btn" type="button" aria-label="Abrir menu" onclick="var d=document.getElementById('gc-mob-drawer');d.classList.toggle('open')">☰</button>
+</div></header>
+<div id="gc-mob-drawer" class="gc-mob-drawer">
+  <a href="/#about">Sobre Mim</a>
+  <a href="/#services">Áreas de Atuação</a>
+  <a href="/#coverage">Onde Atendo</a>
+  <a href="/#faq">Perguntas</a>
+  <a href="/#contact">Contato</a>
+  <a href="/artigos/"${ativo === 'artigos' ? ' class="on"' : ''}>Artigos</a>
+  <a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram @gabrielcostaadvogado</a>
+  <a class="gc-nav-cta" href="${SITE.whatsapp}" target="_blank" rel="noopener">Fale Comigo</a>
+</div>`;
 }
 
 function rodape() {
   return `<footer><div class="wrap">
-  <div><b>Gabriel Costa Advogado</b><br>${esc(SITE.oab)}<br>${esc(SITE.endereco)}</div>
+  <div><b>Gabriel Costa Advogado</b>${esc(SITE.oab)}<br>${esc(SITE.endereco)}</div>
   <div>WhatsApp: <a href="${SITE.whatsapp}" target="_blank" rel="noopener">${esc(SITE.telefone)}</a><br>E-mail: <a href="mailto:${SITE.email}">${esc(SITE.email)}</a><br>Instagram: <a href="${SITE.instagram}" target="_blank" rel="noopener">@gabrielcostaadvogado</a></div>
-  <div><a href="/">Página inicial</a><br><a href="/artigos/">Todos os artigos</a><br><a href="/calculadora-rescisao/">Calculadora de rescisão</a><br><a href="/artigos/feed.xml">Feed RSS</a></div>
+  <div><a href="/">Página inicial</a><br><a href="/artigos/">Todos os artigos</a><br><a href="/artigos/feed.xml">Feed RSS</a></div>
 </div></footer>`;
-}
-
-function cardAutor() {
-  return `<section class="author">
-        <img src="${esc(SITE.foto)}" alt="Gabriel Costa, advogado" width="84" height="84">
-        <div><span class="author-label">Sobre o autor</span><b>Gabriel Costa</b><p>Advogado (${esc(SITE.oab)}), pós-graduado em Direito Previdenciário e em Direito das Famílias e Sucessões. Foi aprovado em dois concursos públicos federais para Tribunais Regionais do Trabalho e tem artigos publicados em revistas jurídicas. Atua em Direito Previdenciário, Trabalhista, de Família e do Consumidor, com escritório em Camamu/BA e atendimento presencial e on-line.</p><p class="author-links"><a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram @gabrielcostaadvogado</a></p></div>
-      </section>`;
 }
 
 function card(a) {
@@ -522,12 +508,19 @@ ${topo('artigos')}
 ${a.html}
       </div>
       <p class="note">Este conteúdo tem caráter exclusivamente informativo e não substitui a análise individual do seu caso por um advogado.</p>
-      ${cardAutor()}
+      <section class="author">
+        <img src="${esc(SITE.foto)}" alt="Gabriel Costa, advogado" width="82" height="82">
+        <div><span class="author-label">Sobre o autor</span><b>Gabriel Costa</b><p>Advogado (${esc(SITE.oab)}), pós-graduado em Direito Previdenciário e em Direito das Famílias e Sucessões. Foi aprovado em dois concursos públicos federais para Tribunais Regionais do Trabalho e tem artigos publicados em revistas jurídicas. Atua em Direito Civil, Previdenciário, Trabalhista e Registro de Marcas, com escritório em Camamu/BA e atendimento presencial e on-line.</p><p class="author-links"><a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram @gabrielcostaadvogado</a></p></div>
+      </section>
       <section class="cta">
         <h2>Ficou com alguma dúvida sobre o seu caso?</h2>
         <p>Cada situação tem detalhes próprios. Fale com o escritório e receba uma orientação sobre o seu caso.</p>
         <a class="btn" href="${esc(waLink)}" target="_blank" rel="noopener">Conversar pelo WhatsApp</a>
       </section>
+      <div class="back-links">
+        <a href="/artigos/">← Todos os artigos</a>
+        <a href="/">Voltar para a página inicial →</a>
+      </div>
     </div>
   </article>
   ${relacionados.length ? `<section class="related"><h2>Leia também</h2><div class="cards">${relacionados.map(card).join('')}</div></section>` : ''}
@@ -561,11 +554,12 @@ function paginaLista(artigos) {
 <body>
 ${topo('artigos')}
 <section class="page-hero"><div class="wrap">
-  <span class="tag">Conteúdo jurídico</span>
+  <span class="eyebrow">Conteúdo Jurídico</span>
   <h1>Artigos</h1>
-  <p>Explicações claras sobre os seus direitos: INSS e aposentadoria, trabalho, família e consumidor.</p>
+  <p>Explicações claras sobre os seus direitos: INSS e aposentadoria, trabalho, família, consumidor e registro de marcas.</p>
 </div></section>
 <main class="wrap">
+  <div class="topbar"><a class="back-home" href="/">← Voltar para o início</a></div>
   ${artigos.length ? `
   <div class="filters" aria-label="Filtrar por área">
     <a href="/artigos/" data-area="" class="on">Todos</a>
@@ -592,7 +586,6 @@ function sitemap(artigos) {
   } else {
     urls.push(`  <url><loc>${SITE_URL}/artigos/</loc></url>`);
   }
-  urls.push(`  <url><loc>${SITE_URL}/${CALC_SLUG}/</loc><lastmod>${CALC_ATUALIZADO}</lastmod></url>`);
   for (const a of artigos) urls.push(`  <url><loc>${a.url}</loc><lastmod>${a.atualizado}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
@@ -662,10 +655,6 @@ function main() {
     slug: a.slug, titulo: a.titulo, descricao: a.descricao, data: a.data, area: a.area, areaNome: a.areaNome, imagem: a.imagemSrc,
   }))));
   fs.writeFileSync(path.join(pastaArtigos, 'feed.xml'), feed(artigos));
-  fs.mkdirSync(path.join(DIST, CALC_SLUG), { recursive: true });
-  gerarCapa({ titulo: 'Calculadora de rescisão trabalhista', areaNome: 'Direito do Trabalho' }, path.join(DIST, CALC_SLUG, 'capa.png'));
-  fs.writeFileSync(path.join(DIST, CALC_SLUG, 'index.html'), paginaCalculadora({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
-  console.log(`  ✓ /${CALC_SLUG}/`);
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap(artigos));
   fs.writeFileSync(path.join(DIST, 'robots.txt'), robots());
 

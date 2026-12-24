@@ -9,9 +9,19 @@ import LatestArticles from './components/LatestArticles';
 import Contact from './components/Contact';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import AdminMetrics from './components/AdminMetrics';
+import ArticlesPortal from './components/ArticlesPortal';
 import { trackPageView } from './analytics';
 
 const App: React.FC = () => {
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    if (typeof window === 'undefined') return '/';
+    return window.location.pathname || '/';
+  });
+  const [currentSearch, setCurrentSearch] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return window.location.search || '';
+  });
+
   const [showMetrics, setShowMetrics] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return (
@@ -21,12 +31,38 @@ const App: React.FC = () => {
     );
   });
 
-  useEffect(() => {
-    // Registra visualização da página inicial
-    trackPageView('Página Inicial (Home)', window.location.pathname);
+  const navigate = (path: string, hash?: string) => {
+    if (typeof window === 'undefined') return;
+    const targetUrl = hash ? `${path}${hash}` : path;
+    const [pathOnly, searchPart] = path.split('#')[0].split('?');
+    const cleanPath = pathOnly || '/';
+    window.history.pushState(null, '', targetUrl);
+    setCurrentPath(cleanPath);
+    setCurrentSearch(searchPart ? `?${searchPart}` : '');
 
-    // Monitora rota/hash para abrir o painel de métricas diretamente
+    if (hash) {
+      setTimeout(() => {
+        const el = document.getElementById(hash.replace(/^#/, ''));
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  useEffect(() => {
+    // Registra visualização da página inicial se não estiver na rota de artigos
+    if (!window.location.pathname.startsWith('/artigos')) {
+      trackPageView('Página Inicial (Home)', window.location.pathname);
+    }
+
+    // Monitora rota/hash para abrir o painel de métricas ou navegar entre páginas
     const checkRoute = () => {
+      setCurrentPath(window.location.pathname || '/');
+      setCurrentSearch(window.location.search || '');
+
       const isMetricas = (
         window.location.hash === '#metricas' ||
         window.location.pathname === '/metricas' ||
@@ -78,18 +114,26 @@ const App: React.FC = () => {
     }
   };
 
+  const isArticlesRoute = currentPath.startsWith('/artigos');
+
   return (
     <div className="font-sans text-forest-900 bg-cream-50 overflow-x-hidden">
-      <Header />
-      <main>
-        <Hero />
-        <About />
-        <Services />
-        <CoverageArea />
-        <LatestArticles />
-        <FAQ />
-      </main>
-      <Contact onOpenMetrics={() => setShowMetrics(true)} />
+      <Header currentPath={currentPath} onNavigate={navigate} />
+      {isArticlesRoute ? (
+        <ArticlesPortal pathname={currentPath} search={currentSearch} onNavigate={navigate} />
+      ) : (
+        <>
+          <main>
+            <Hero />
+            <Services />
+            <About />
+            <CoverageArea />
+            <LatestArticles onNavigate={navigate} />
+            <FAQ />
+          </main>
+          <Contact onOpenMetrics={() => setShowMetrics(true)} />
+        </>
+      )}
       <FloatingWhatsApp />
 
       {/* Painel de Métricas Privado (Alternativa 2) */}

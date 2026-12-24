@@ -1,45 +1,65 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Menu, X, Instagram } from 'lucide-react';
-import { CONTACT_DATA, IMAGES } from '../constants';
+import { CONTACT_DATA } from '../constants';
 import { trackConversion } from '../analytics';
 
-const Header: React.FC = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+interface HeaderProps {
+  currentPath?: string;
+  onNavigate?: (path: string, hash?: string) => void;
+}
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+const Header: React.FC<HeaderProps> = ({ currentPath = '/', onNavigate }) => {
+  const isScrolled = true;
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const isArticlesPage = currentPath.startsWith('/artigos');
 
   const scrollTo = (id: string) => {
+    setIsMenuOpen(false);
+    if (isArticlesPage && onNavigate) {
+      onNavigate('/', `#${id}`);
+      return;
+    }
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
-      setIsMenuOpen(false);
+    } else if (onNavigate) {
+      onNavigate('/', `#${id}`);
+    }
+  };
+
+  const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    setIsMenuOpen(false);
+    if (isArticlesPage) {
+      if (onNavigate) {
+        e.preventDefault();
+        onNavigate('/');
+      }
+      return;
+    }
+    e.preventDefault();
+    const hero = document.getElementById('hero');
+    if (hero) {
+      hero.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleArticlesClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    setIsMenuOpen(false);
+    if (import.meta.env.DEV && onNavigate) {
+      e.preventDefault();
+      onNavigate('/artigos/');
     }
   };
 
   return (
-    <nav className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-forest-900/95 backdrop-blur-sm py-3 shadow-lg' : 'bg-transparent py-6'}`}>
+    <nav className="gc-header fixed w-full z-50 bg-forest-900 py-3">
       <div className="container mx-auto px-6 flex justify-between items-center">
-        {/* Brand */}
-        <div className="flex items-center gap-3 cursor-pointer" onClick={() => scrollTo('hero')}>
-          <div className="w-12 h-12">
-            <img src={IMAGES.LOGO} alt="Logo do escritório de advocacia Gabriel Costa Advogado" className="w-full h-full object-contain" />
-          </div>
-          <div className="flex flex-col">
-            <span className={`font-serif font-bold leading-none tracking-wide text-lg ${isScrolled ? 'text-cream-50' : 'text-forest-900 md:text-forest-900 lg:text-forest-900'}`}>
-              GABRIEL COSTA
-            </span>
-            <span className={`text-[10px] tracking-[0.2em] uppercase ${isScrolled ? 'text-gold-400' : 'text-gold-600'}`}>
-              Advocacia Especializada
-            </span>
-          </div>
-        </div>
+        <a className="gc-brand" href="/" onClick={handleBrandClick}>
+          <span aria-hidden="true">GC</span>
+          <strong>Gabriel Costa <i>|</i> Advogado</strong>
+        </a>
 
         {/* Desktop Menu */}
         <div className="hidden md:flex items-center gap-6 lg:gap-8">
@@ -58,7 +78,10 @@ const Header: React.FC = () => {
 
           <a
             href="/artigos/"
-            className={`text-sm font-medium tracking-wide hover:text-gold-500 transition-colors ${isScrolled ? 'text-cream-100' : 'text-forest-900'}`}
+            onClick={handleArticlesClick}
+            className={`text-sm font-medium tracking-wide hover:text-gold-500 transition-colors ${
+              isArticlesPage ? 'text-gold-400' : isScrolled ? 'text-cream-100' : 'text-forest-900'
+            }`}
           >
             Artigos
           </a>
@@ -95,7 +118,7 @@ const Header: React.FC = () => {
 
         {/* Mobile Toggle */}
         <button 
-          className="md:hidden text-gold-500"
+          className="md:hidden text-gold-500" aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMenuOpen}
           onClick={() => setIsMenuOpen(!isMenuOpen)}
         >
           {isMenuOpen ? <X size={28} /> : <Menu size={28} />}
@@ -120,7 +143,10 @@ const Header: React.FC = () => {
 
           <a
             href="/artigos/"
-            className="text-left text-cream-100 hover:text-gold-500 py-2 border-b border-forest-800"
+            onClick={handleArticlesClick}
+            className={`text-left hover:text-gold-500 py-2 border-b border-forest-800 ${
+              isArticlesPage ? 'text-gold-400 font-semibold' : 'text-cream-100'
+            }`}
           >
             Artigos
           </a>
