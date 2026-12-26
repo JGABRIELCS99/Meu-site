@@ -29,8 +29,11 @@ const DIST = path.join(ROOT, 'dist');
 const FONTS_DIR = path.join(ROOT, 'scripts', 'fonts');
 
 // O Netlify informa a URL principal do site na variável URL durante o build.
-// Se um dia o site ganhar domínio próprio, as URLs mudam sozinhas.
-const SITE_URL = (process.env.URL || 'https://gabrielcostaadvogado.netlify.app').replace(/\/$/, '');
+// SITE_URL_PUBLIC, quando definida no Netlify, tem prioridade: ela fixa o
+// endereço oficial no canonical, no sitemap e no robots.txt mesmo quando o
+// build roda num projeto com nome temporário (troca de conta) ou, no futuro,
+// quando o site ganhar domínio próprio.
+const SITE_URL = (process.env.SITE_URL_PUBLIC || process.env.URL || 'https://gabrielcostaadvogado.netlify.app').replace(/\/$/, '');
 
 const SITE = {
   nome: 'Gabriel Costa Advogado',
