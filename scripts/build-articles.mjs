@@ -19,6 +19,7 @@ import { paginaCalculadora, CALC_SLUG, CALC_ATUALIZADO } from './calculadora.mjs
 import { paginaCalculadoraInss, CALC_INSS_SLUG, CALC_INSS_ATUALIZADO } from './calculadora-inss.mjs';
 import { paginaCalculadoraAguaEnergia, CALC_AGUA_ENERGIA_SLUG, CALC_AGUA_ENERGIA_ATUALIZADO } from './calculadora-agua-energia.mjs';
 import { paginaSimuladorBpc, SIMULADOR_BPC_SLUG, SIMULADOR_BPC_ATUALIZADO } from './simulador-bpc.mjs';
+import { paginaMontadorEscala, MONTADOR_ESCALA_SLUG, MONTADOR_ESCALA_ATUALIZADO } from './montador-escala.mjs';
 import { paginaFerramentas, FERRAMENTAS_SLUG, FERRAMENTAS_ATUALIZADO } from './ferramentas.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -649,6 +650,7 @@ function sitemap(artigos) {
   urls.push(`  <url><loc>${SITE_URL}/${CALC_INSS_SLUG}/</loc><lastmod>${CALC_INSS_ATUALIZADO}</lastmod></url>`);
   urls.push(`  <url><loc>${SITE_URL}/${CALC_AGUA_ENERGIA_SLUG}/</loc><lastmod>${CALC_AGUA_ENERGIA_ATUALIZADO}</lastmod></url>`);
   urls.push(`  <url><loc>${SITE_URL}/${SIMULADOR_BPC_SLUG}/</loc><lastmod>${SIMULADOR_BPC_ATUALIZADO}</lastmod></url>`);
+  urls.push(`  <url><loc>${SITE_URL}/${MONTADOR_ESCALA_SLUG}/</loc><lastmod>${MONTADOR_ESCALA_ATUALIZADO}</lastmod></url>`);
   for (const a of artigos) urls.push(`  <url><loc>${a.url}</loc><lastmod>${a.atualizado}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
@@ -737,6 +739,11 @@ function main() {
   gerarCapa({ titulo: 'Simulador de deficiência para o BPC', areaNome: 'Direito Previdenciário' }, path.join(DIST, SIMULADOR_BPC_SLUG, 'capa.png'));
   fs.writeFileSync(path.join(DIST, SIMULADOR_BPC_SLUG, 'index.html'), paginaSimuladorBpc({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
   console.log(`  ✓ /${SIMULADOR_BPC_SLUG}/`);
+
+  fs.mkdirSync(path.join(DIST, MONTADOR_ESCALA_SLUG), { recursive: true });
+  gerarCapa({ titulo: 'Montador de Escala 5x2 para empresas', areaNome: 'Direito do Trabalho' }, path.join(DIST, MONTADOR_ESCALA_SLUG, 'capa.png'));
+  fs.writeFileSync(path.join(DIST, MONTADOR_ESCALA_SLUG, 'index.html'), paginaMontadorEscala({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
+  console.log(`  ✓ /${MONTADOR_ESCALA_SLUG}/`);
 
   fs.mkdirSync(path.join(DIST, FERRAMENTAS_SLUG), { recursive: true });
   gerarCapa({ titulo: 'Ferramentas gratuitas', areaNome: 'Trabalhista · Previdenciário · Consumidor' }, path.join(DIST, FERRAMENTAS_SLUG, 'capa.png'));

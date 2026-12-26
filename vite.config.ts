@@ -26,6 +26,11 @@ function calculadoraPreviewPlugin() {
       fn: 'paginaSimuladorBpc',
       capa: 'dist/simulador-bpc-deficiencia/capa.png',
     },
+    '/montador-escala-5x2': {
+      script: 'scripts/montador-escala.mjs',
+      fn: 'paginaMontadorEscala',
+      capa: 'dist/montador-escala-5x2/capa.png',
+    },
     '/ferramentas': {
       script: 'scripts/ferramentas.mjs',
       fn: 'paginaFerramentas',

@@ -48,6 +48,15 @@ export const FERRAMENTAS = [
     detalhe: 'Abre na aba Horas extras',
   },
   {
+    id: 'montador-escala-5x2',
+    titulo: 'Montador de Escala 5x2 para empresas',
+    categoria: 'trabalhista',
+    categoriaNome: 'Trabalhista',
+    href: '/montador-escala-5x2/',
+    descricao: 'Monte a escala 5x2 da equipe por setor com jornadas de 42h e 40h, folgas, domingos, feriados, intervalos e diagnóstico completo item a item.',
+    detalhe: 'Página dedicada',
+  },
+  {
     id: 'inss',
     titulo: 'Estimativa de benefício do INSS',
     categoria: 'previdenciario',

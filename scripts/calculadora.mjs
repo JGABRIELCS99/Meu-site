@@ -1,7 +1,9 @@
 // Página /calculadora-rescisao/ — Calculadora trabalhista completa:
 // Rescisão, Insalubridade, Periculosidade e Horas extras.
 // Gerada pelo build-articles.mjs, com o mesmo cabeçalho, rodapé e estilos dos artigos.
-// Todo o cálculo roda no navegador do visitante: nenhum dado é enviado ao servidor.
+// Todo o cálculo roda no navegador do visitante. A contagem de uso envia só o nome da aba e o ponto do clique.
+// Tabelas que mudam todo ano (salário mínimo, INSS, IRRF) ficam no bloco TABELAS, dentro de scriptCalc.
+// Testes: node scripts/calculadora.test.mjs
 
 export const CALC_SLUG = 'calculadora-rescisao';
 export const CALC_ATUALIZADO = '2026-12-26';
@@ -21,17 +23,17 @@ const CSS_CALC = `
 .calc-panel.is-active{display:block}
 .calc h2{font-family:var(--serif);color:var(--ink);font-size:30px;line-height:1.15;margin:0 0 4px}
 .calc .sub{font-size:14px;color:var(--muted);margin:0 0 18px;line-height:1.5}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
-@media(max-width:640px){.grid{grid-template-columns:1fr}}
-.f label{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
-.f small{display:block;font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.f label{display:block;font-size:16px;line-height:1.35;font-weight:600;color:var(--ink);margin-bottom:6px}
+.f small{display:block;font-size:14px;color:var(--muted);margin-top:4px;line-height:1.4}
 .f input,.f select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--border);border-radius:5px;background:#fdfcf9;color:var(--ink);min-height:48px}
 .f input:focus,.f select:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.f [aria-invalid=true]{border-color:#a3341f;outline:2px solid #a3341f}
 .f input[type=date]{-webkit-appearance:none;appearance:none;min-height:48px;display:block;line-height:1.2}
 .full{grid-column:1/-1}
 .go{margin-top:20px;width:100%;border:0;cursor:pointer;font:600 16px var(--sans);background:var(--green);color:#fff;border-radius:5px;padding:15px;min-height:48px;transition:background .18s}
 .go:hover{background:var(--ink)}
-.err{color:#a3341f;background:#fdf1ee;border:1px solid #ecc6bc;border-radius:6px;padding:11px 14px;font-size:14px;margin:14px 0 0;display:none}
+.err{color:#a3341f;background:#fdf1ee;border:1px solid #ecc6bc;border-radius:6px;padding:11px 14px;font-size:15px;margin:14px 0 0;display:none}
 .calc-res{display:none;margin-top:26px;scroll-margin-top:90px}
 .res-head{background:var(--ink);color:var(--paper);border-radius:8px;padding:20px 22px}
 .res-head span{display:block;font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#dfbb78}
@@ -41,7 +43,7 @@ const CSS_CALC = `
 .tab{width:100%;border-collapse:collapse;font-size:14.5px;margin:4px 0 10px}
 .tab td{border-bottom:1px solid var(--border);padding:10px 6px;vertical-align:top;line-height:1.45;color:var(--ink)}
 .tab td.val{text-align:right;white-space:nowrap;font-weight:600;color:var(--ink);padding-left:12px}
-.tab td small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px;line-height:1.4}
+.tab td small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:2px;line-height:1.4}
 .tab tr.sec td{background:var(--wash);color:var(--green);font-weight:700;font-size:12px;letter-spacing:.09em;text-transform:uppercase;padding:8px 8px;border-bottom:1px solid var(--border)}
 .tab tr.sub td{background:#f7f3ea;color:var(--ink);font-weight:600}
 .tab tr.info-row td{color:#34423a;background:#fcfbf8}
@@ -51,6 +53,7 @@ const CSS_CALC = `
 .tab tr.tot-alt td{border-top:1px dashed var(--gold);border-bottom:0;font-weight:600;font-size:14.5px;padding:11px 6px;color:var(--green);background:#fbf9f4}
 .info{background:var(--wash);border:1px solid var(--border);border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.58;margin:14px 0;color:#26312c}
 .info b{color:var(--ink)}
+.alerta{background:#fbf6e9;border-left:4px solid var(--gold)}
 .miss{border:1px solid var(--border);background:var(--wash);border-radius:8px;padding:18px 20px;margin:18px 0}
 .miss h3{font-family:var(--serif);color:var(--ink);font-size:24px;line-height:1.15;margin:0 0 8px}
 .miss ul{margin:0 0 14px;padding-left:20px;font-size:14.5px;line-height:1.58}
@@ -64,7 +67,7 @@ const CSS_CALC = `
 .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0 24px}.tbl table{margin:0;min-width:560px;font-size:14.5px}
 .hero{padding-bottom:0}.hero .lead{margin-bottom:0}
 .calc-res-obs{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.5}
-.btn-print{margin-top:8px;background:transparent;border:1px solid var(--border);color:var(--ink);font:600 13px var(--sans);padding:8px 14px;border-radius:5px;cursor:pointer}
+.btn-print{margin-top:8px;background:transparent;border:1px solid var(--border);color:var(--ink);font:600 14px var(--sans);padding:12px 16px;min-height:44px;border-radius:5px;cursor:pointer}
 .btn-print:hover{border-color:var(--gold);color:var(--green)}
 .calc-cross{border-top:1px solid var(--border);margin:28px 0 18px;padding-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;font-size:14px}
 .calc-cross span{font-family:var(--serif);font-size:19px;font-weight:700;color:var(--ink)}
@@ -75,7 +78,8 @@ const CSS_CALC = `
   .calc h2{font-size:26px}
   .calc-tab{font-size:14px;padding:11px 8px}
   .res-head strong{font-size:30px}
-  .tab{font-size:13.5px}
+  .tab{font-size:14.5px}
+  .mod-cta .btn,.miss .btn{display:block;width:100%;text-align:center;font-size:16px;padding:15px}
   .tab td{padding:9px 4px}
   .tab td.val{padding-left:8px}
   .hero h1{font-size:32px}
@@ -90,721 +94,691 @@ function scriptCalc(whatsapp) {
 (function(){
   "use strict";
   var WA = ${JSON.stringify(whatsapp)};
+  var MSG_GERAL = 'Olá, Dr. Gabriel! Vim pela calculadora trabalhista do site e gostaria de conferir o cálculo completo do meu caso.';
   var $ = function(id){ return document.getElementById(id); };
-  var brl = function(v){
-    var n = Number(v) || 0;
-    return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  };
-  var fmtNum = function(v, casas){
-    return (Number(v) || 0).toLocaleString('pt-BR',{minimumFractionDigits:casas,maximumFractionDigits:casas});
-  };
 
-  function parseBRL(raw){
-    if(raw === null || raw === undefined) return NaN;
-    var s = String(raw).replace(/[R$\\s]/gi,'').trim();
+  /*PURO-INICIO*/
+  /* ===== TABELAS: atualizar aqui quando sair norma nova ===== */
+  /* Salário mínimo por vigência (AAAA-MM). 2026: Decreto 12.797/2025. 2027: Decreto 13.219/2026. */
+  var SALARIO_MINIMO = [
+    ['2021-01',1100],['2022-01',1212],['2023-01',1302],['2023-05',1320],
+    ['2024-01',1412],['2025-01',1518],['2026-01',1621],['2027-01',1743]
+  ];
+  /* INSS do empregado em 2026: Portaria Interministerial MPS/MF 13/2026. Trocar quando sair a de 2027. */
+  var TABELAS_ANO = 2026;
+  var INSS_FAIXAS = [[1621.00,0.075],[2902.84,0.09],[4354.27,0.12],[8475.55,0.14]];
+  /* IRRF: Lei 15.191/2025 (tabela) e Lei 15.270/2025 (redução desde 01/01/2026). */
+  var IR_FAIXAS = [[2428.80,0,0],[2826.65,0.075,182.16],[3751.05,0.15,394.16],[4664.68,0.225,675.49],[Infinity,0.275,908.73]];
+  var IR_SIMPLIFICADO = 607.20;
+  /* EC 141/2026, Decreto 13.173/2026 (divisores) e Portaria MTE 2.041/2026, art. 11, § 7º (DSR de 1/6). */
+  var INICIO_42H = '2026-12-16', INICIO_40H = '2027-12-16';
+  var LIMITE_MESES = 60;
+
+  function erro(msg, campo){ var e = new Error(msg); e.campo = campo || ''; return e; }
+  function r2(v){ return Math.round((v + (v < 0 ? -1e-9 : 1e-9)) * 100) / 100; }
+  function brl(v){ return (Number(v) || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+  function fmtNum(v){ return (Number(v) || 0).toLocaleString('pt-BR',{maximumFractionDigits:2}); }
+
+  /* Lê número no padrão brasileiro. Vazio = NaN; texto que não dá para entender = null. */
+  function lerNumero(raw){
+    var s = String(raw === null || raw === undefined ? '' : raw).replace(/R\\$|%|\\s/gi,'');
     if(!s) return NaN;
-    if(s.indexOf(',') > -1){
-      s = s.replace(/\\./g,'').replace(',','.');
-    } else if(/^\\d{1,3}(\\.\\d{3})+$/.test(s)){
-      s = s.replace(/\\./g,'');
-    }
-    var v = parseFloat(s);
-    return isNaN(v) ? NaN : v;
-  }
-  function parseBRLOrZero(id){
-    var v = parseBRL($(id).value);
-    return isNaN(v) ? 0 : Math.max(0, v);
-  }
-  function parseIntOrZero(id){
-    var raw = String($(id).value).replace(/[^0-9-]/g,'');
-    var v = parseInt(raw, 10);
-    return isNaN(v) ? 0 : Math.max(0, v);
-  }
-  function parseDecOrZero(id){
-    var v = parseBRL($(id).value);
-    return isNaN(v) ? 0 : Math.max(0, v);
-  }
-  function escHtml(s){
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-  function row(nome, mem, valor, cls, neg){
-    var c = cls ? ' class="' + cls + '"' : '';
-    var valStr = (neg && valor > 0 ? '- ' : '') + brl(neg ? Math.abs(valor) : valor);
-    return '<tr' + c + '><td>' + escHtml(nome) +
-      (mem ? '<small>' + escHtml(mem) + '</small>' : '') +
-      '</td><td class="val">' + valStr + '</td></tr>';
-  }
-  function secRow(titulo){
-    return '<tr class="sec"><td colspan="2">' + escHtml(titulo) + '</td></tr>';
-  }
-  function setErr(id, msg){
-    var el = $(id);
-    if(!msg){ el.textContent=''; el.style.display='none'; return; }
-    el.textContent = msg;
-    el.style.display = 'block';
-  }
-  function waLink(msg){
-    return WA + '?text=' + encodeURIComponent(msg);
+    if(/^\\d{1,3}(\\.\\d{3})+(,\\d{1,2})?$/.test(s)) return parseFloat(s.replace(/\\./g,'').replace(',','.'));
+    if(/^\\d+(,\\d{1,2})?$/.test(s)) return parseFloat(s.replace(',','.'));
+    if(/^\\d+\\.\\d{1,2}$/.test(s)) return parseFloat(s);
+    return null;
   }
 
-  /* ===== Funções puras de cálculo (réplica fiel da referência) ===== */
   function parseDataISO(s){
-    if(!s) return null;
-    var p = String(s).split('-');
-    if(p.length !== 3) return null;
-    var d = new Date(Date.UTC(+p[0], +p[1]-1, +p[2]));
-    return isNaN(d.getTime()) ? null : d;
+    var m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(s || ''));
+    if(!m) return null;
+    var d = new Date(Date.UTC(+m[1], +m[2]-1, +m[3]));
+    return (d.getUTCMonth() === +m[2]-1 && d.getUTCDate() === +m[3]) ? d : null;
   }
-  function addDias(d, n){
-    var x = new Date(d.getTime());
-    x.setUTCDate(x.getUTCDate() + n);
-    return x;
-  }
+  function addDias(d, n){ return new Date(d.getTime() + n * 86400000); }
+  function ultimoDiaMes(d){ return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); }
   function addMeses(d, n){
     var x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
-    var ultimoDia = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate();
-    x.setUTCDate(Math.min(d.getUTCDate(), ultimoDia));
+    x.setUTCDate(Math.min(d.getUTCDate(), ultimoDiaMes(x)));
     return x;
   }
-  function diffDias(a, b){
-    return Math.round((b.getTime() - a.getTime()) / 86400000);
+  function diffDias(a, b){ return Math.round((b.getTime() - a.getTime()) / 86400000); }
+  function fmtData(d){
+    return String(d.getUTCDate()).padStart(2,'0') + '/' + String(d.getUTCMonth() + 1).padStart(2,'0') + '/' + d.getUTCFullYear();
   }
-  function anosCompletos(admissao, desligamento){
-    var anos = desligamento.getUTCFullYear() - admissao.getUTCFullYear();
-    if(addMeses(admissao, anos * 12) > desligamento) anos--;
+  function anosCompletos(admissao, fim){
+    var anos = fim.getUTCFullYear() - admissao.getUTCFullYear();
+    if(addMeses(admissao, anos * 12) > fim) anos--;
     return Math.max(0, anos);
   }
   /* Lei 12.506/2011: 30 dias + 3 por ano completo, teto de 90. */
-  function diasAvisoPrevio(anos){
-    return Math.min(90, 30 + 3 * anos);
-  }
-  function avosDecimoTerceiro(admissao, desligamento, fimEfetivo){
-    var inicioAno = new Date(Date.UTC(desligamento.getUTCFullYear(), 0, 1));
-    var inicio = admissao > inicioAno ? admissao : inicioAno;
+  function diasAvisoPrevio(anos){ return Math.min(90, 30 + 3 * anos); }
+
+  /* 13º: 1/12 por mês do ano com 15 dias ou mais (Lei 4.090/1962). */
+  function avos13NoAno(admissao, ano, fim){
     var avos = 0;
-    var cursor = new Date(Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth(), 1));
-    while(cursor <= fimEfetivo){
-      var fimMes = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0));
-      var segInicio = inicio > cursor ? inicio : cursor;
-      var segFim = fimEfetivo < fimMes ? fimEfetivo : fimMes;
-      if(segFim >= segInicio && diffDias(segInicio, segFim) + 1 >= 15) avos++;
-      cursor = addMeses(cursor, 1);
+    for(var m = 0; m < 12; m++){
+      var ini = new Date(Date.UTC(ano, m, 1)), ult = new Date(Date.UTC(ano, m + 1, 0));
+      if(admissao > ini) ini = admissao;
+      if(fim < ult) ult = fim;
+      if(ult >= ini && diffDias(ini, ult) + 1 >= 15) avos++;
     }
     return avos;
   }
-  function avosFeriasProporcionais(admissao, fimEfetivo){
-    var anos = anosCompletos(admissao, fimEfetivo);
-    var inicioPeriodo = addMeses(admissao, anos * 12);
-    var avos = 0;
-    for(var k = 0; k < 12; k++){
-      var segInicio = addMeses(inicioPeriodo, k);
-      if(segInicio > fimEfetivo) break;
-      var segFim = addDias(addMeses(inicioPeriodo, k + 1), -1);
-      if(segFim > fimEfetivo) segFim = fimEfetivo;
-      if(diffDias(segInicio, segFim) + 1 >= 15) avos++;
+  /* Férias: conta a partir do último período completo ATÉ A SAÍDA, sem zerar quando o aviso cruza o aniversário. */
+  function avosFerias(admissao, desligamento, fimEfetivo){
+    var inicio = addMeses(admissao, anosCompletos(admissao, desligamento) * 12), avos = 0;
+    for(var k = 0; k < 24; k++){
+      var a = addMeses(inicio, k);
+      if(a > fimEfetivo) break;
+      var b = addDias(addMeses(inicio, k + 1), -1);
+      if(b > fimEfetivo) b = fimEfetivo;
+      if(diffDias(a, b) + 1 >= 15) avos++;
     }
     return avos;
   }
+  function diasSaldoSalario(admissao, desligamento){
+    var dia = desligamento.getUTCDate();
+    var mesmoMes = admissao.getUTCFullYear() === desligamento.getUTCFullYear() && admissao.getUTCMonth() === desligamento.getUTCMonth();
+    var primeiro = mesmoMes ? admissao.getUTCDate() : 1;
+    if(primeiro === 1 && dia === ultimoDiaMes(desligamento)) return 30;
+    return Math.min(30, dia - primeiro + 1);
+  }
+  /* FGTS do contrato até o mês anterior ao da saída, com os 13º dos anos anteriores. */
+  function mesesFgts(admissao, desligamento){
+    var meses = 0, avos = 0;
+    var fimMeses = new Date(Date.UTC(desligamento.getUTCFullYear(), desligamento.getUTCMonth(), 1));
+    var c = new Date(Date.UTC(admissao.getUTCFullYear(), admissao.getUTCMonth(), 1));
+    var primeiro = true;
+    while(c < fimMeses){
+      meses += primeiro ? Math.min(30, admissao.getUTCDate() === 1 ? 30 : ultimoDiaMes(c) - admissao.getUTCDate() + 1) / 30 : 1;
+      primeiro = false;
+      c = addMeses(c, 1);
+    }
+    for(var y = admissao.getUTCFullYear(); y < desligamento.getUTCFullYear(); y++){
+      avos += avos13NoAno(admissao, y, new Date(Date.UTC(y, 11, 31)));
+    }
+    return { meses: meses, avos13: avos };
+  }
+  function calcInss(base){
+    var total = 0, piso = 0;
+    INSS_FAIXAS.forEach(function(f){
+      if(base > piso) total += (Math.min(base, f[0]) - piso) * f[1];
+      piso = f[0];
+    });
+    return r2(total);
+  }
+  function calcIrrf(rendimento, inss){
+    var base = Math.max(0, rendimento - Math.max(inss, IR_SIMPLIFICADO)), imposto = 0;
+    for(var i = 0; i < IR_FAIXAS.length; i++){
+      if(base <= IR_FAIXAS[i][0]){ imposto = base * IR_FAIXAS[i][1] - IR_FAIXAS[i][2]; break; }
+    }
+    var reducao = rendimento <= 5000 ? imposto : (rendimento <= 7350 ? 978.62 - 0.133145 * rendimento : 0);
+    return r2(Math.max(0, imposto - Math.max(0, reducao)));
+  }
+  function salarioMinimoEm(ano, mes){
+    var chave = ano + '-' + String(mes).padStart(2,'0'), v = SALARIO_MINIMO[0][1];
+    SALARIO_MINIMO.forEach(function(x){ if(x[0] <= chave) v = x[1]; });
+    return v;
+  }
+
+  var REGRAS = {
+    sem_justa_causa:   { aviso:1,   multa:0.40, saque:1 },
+    rescisao_indireta: { aviso:1,   multa:0.40, saque:1 },
+    acordo:            { aviso:0.5, multa:0.20, saque:0.8 },
+    pedido_demissao:   { aviso:0,   multa:0,    saque:0 },
+    fim_prazo:         { aviso:0,   multa:0,    saque:1 },
+    antecipado_empresa:{ aviso:0,   multa:0.40, saque:1 },
+    justa_causa:       { aviso:0,   multa:0,    saque:0 }
+  };
 
   function calcRescisao(inp){
-    var salario = +inp.salario || 0;
-    var media = Math.max(0, +inp.mediaVariavel || 0);
-    var base = salario + media;
-    var admissao = parseDataISO(inp.admissao);
-    var desligamento = parseDataISO(inp.desligamento);
-    var motivo = inp.motivo, aviso = inp.aviso;
-    if(salario <= 0) throw new Error('Informe um salário maior que zero.');
-    if(!admissao || !desligamento) throw new Error('Informe as datas de admissão e do último dia de trabalho.');
-    if(desligamento < admissao) throw new Error('A data de saída não pode ser anterior à data de admissão.');
+    var regra = REGRAS[inp.motivo];
+    if(!regra) throw erro('Escolha como o contrato terminou.', 'r-motivo');
+    var salario = +inp.salario || 0, media = +inp.mediaVariavel || 0, base = salario + media;
+    var admissao = parseDataISO(inp.admissao), desligamento = parseDataISO(inp.desligamento);
+    if(salario <= 0) throw erro('Informe o último salário bruto, por exemplo 3.000,00.', 'r-salario');
+    if(!admissao) throw erro('Informe a data de admissão.', 'r-admissao');
+    if(!desligamento) throw erro('Informe o último dia de trabalho.', 'r-desligamento');
+    if(admissao.getUTCFullYear() < 1950) throw erro('Confira o ano da data de admissão.', 'r-admissao');
+    if(desligamento.getUTCFullYear() > 2100) throw erro('Confira o ano do último dia de trabalho.', 'r-desligamento');
+    if(desligamento < admissao) throw erro('O último dia de trabalho não pode ser antes da admissão.', 'r-desligamento');
 
-    var anos = anosCompletos(admissao, desligamento);
-    var diasAviso = diasAvisoPrevio(anos);
-    var diasSaldo = Math.min(30, desligamento.getUTCDate());
-    var saldoSalario = salario / 30 * diasSaldo;
+    var anos = anosCompletos(admissao, desligamento), alertas = [];
+    var simples = +inp.feriasVencidasSimples || 0, dobro = +inp.feriasVencidasDobro || 0;
+    if(simples % 1 || dobro % 1) throw erro('Informe os períodos de férias em número inteiro: 0, 1, 2...', simples % 1 ? 'r-ferias-simples' : 'r-ferias-dobro');
+    if(simples + dobro > anos) throw erro('Pelas datas, você completou ' + anos + ' período(s) de férias até a saída, mas informou ' + (simples + dobro) + '. O período incompleto já é calculado sozinho.', 'r-ferias-simples');
+    if(simples > 1) alertas.push('Você informou mais de um período de férias vencidas no prazo. Em regra, só o mais recente ainda está no prazo: os mais antigos podem ser devidos em dobro.');
 
-    var valorAviso = 0, descontoAviso = 0, diasProjecao = 0;
-    if(aviso === 'indenizado' && (motivo === 'sem_justa_causa' || motivo === 'acordo')){
-      valorAviso = base / 30 * diasAviso;
-      if(motivo === 'acordo') valorAviso = valorAviso / 2; /* CLT art. 484-A */
-      diasProjecao = diasAviso;
+    var diasSaldo = diasSaldoSalario(admissao, desligamento);
+    var saldoSalario = r2(salario / 30 * diasSaldo);
+
+    /* Aviso prévio */
+    var diasAviso = diasAvisoPrevio(anos), diasPagos = 0;
+    if(regra.aviso > 0){
+      if(inp.motivo === 'rescisao_indireta' || inp.aviso === 'indenizado') diasPagos = diasAviso;
+      else if(inp.motivo === 'sem_justa_causa' && inp.aviso === 'trabalhado_30') diasPagos = diasAviso - 30;
+      if(inp.motivo === 'sem_justa_causa' && inp.aviso === 'trabalhado_total' && diasAviso > 30)
+        alertas.push('A empresa, em regra, só pode exigir 30 dias de aviso trabalhado. Se você trabalhou mais do que isso, pode haver diferença a receber: o TST tem decisões nesse sentido.');
     }
-    if(aviso === 'nao_cumprido' && motivo === 'pedido_demissao') descontoAviso = salario;
-    var fimEfetivo = addDias(desligamento, diasProjecao);
+    var valorAviso = r2(base / 30 * diasPagos * regra.aviso);
+    var descontoAviso = (inp.motivo === 'pedido_demissao' && inp.aviso === 'nao_cumprido') ? r2(salario) : 0;
+    var fimEfetivo = addDias(desligamento, diasPagos);
 
-    var avos13 = 0, decimoTerceiro = 0;
-    if(motivo !== 'justa_causa'){
-      avos13 = avosDecimoTerceiro(admissao, desligamento, fimEfetivo);
-      decimoTerceiro = base * avos13 / 12;
+    /* Contrato a prazo encerrado antes pela empresa: art. 479 da CLT */
+    var diasRestantes = 0, indenizacao479 = 0;
+    if(inp.motivo === 'antecipado_empresa'){
+      var fimPrevisto = parseDataISO(inp.fimPrevisto);
+      if(!fimPrevisto) throw erro('Informe a data em que o contrato deveria terminar.', 'r-fim-previsto');
+      if(fimPrevisto <= desligamento) throw erro('A data prevista para o fim do contrato precisa ser depois do último dia de trabalho.', 'r-fim-previsto');
+      if(fimPrevisto > addMeses(admissao, 24)) throw erro('Contrato a prazo tem, em regra, limite de 2 anos. Confira a data prevista.', 'r-fim-previsto');
+      diasRestantes = diffDias(desligamento, fimPrevisto);
+      indenizacao479 = r2(base / 30 * diasRestantes / 2);
     }
-    var avosFerias = 0, feriasProp = 0, tercoFeriasProp = 0;
-    if(motivo !== 'justa_causa'){
-      avosFerias = avosFeriasProporcionais(admissao, fimEfetivo);
-      feriasProp = base * avosFerias / 12;
-      tercoFeriasProp = feriasProp / 3;
+
+    /* 13º e férias */
+    var devido = inp.motivo !== 'justa_causa';
+    var anoSaida = desligamento.getUTCFullYear(), avosAno = 0, avosProx = 0, avosSemAviso = 0, avosFer = 0;
+    if(devido){
+      avosAno = avos13NoAno(admissao, anoSaida, fimEfetivo);
+      avosProx = avos13NoAno(admissao, anoSaida + 1, fimEfetivo);
+      avosSemAviso = avos13NoAno(admissao, anoSaida, desligamento);
+      avosFer = avosFerias(admissao, desligamento, fimEfetivo);
     }
-    var periodosSimples = Math.max(0, Math.floor(+inp.feriasVencidasSimples || 0));
-    var feriasSimples = base * periodosSimples;
-    var tercoFeriasSimples = feriasSimples / 3;
+    var avos13 = avosAno + avosProx;
+    var decimoTerceiro = r2(base * avos13 / 12);
+    var feriasProp = r2(base * avosFer / 12), tercoFeriasProp = r2(base * avosFer / 36);
+    var feriasSimples = r2(base * simples), tercoFeriasSimples = r2(base * simples / 3);
+    var feriasDobro = r2(base * dobro * 2), tercoFeriasDobro = r2(base * dobro * 2 / 3);
 
-    var periodosDobro = Math.max(0, Math.floor(+inp.feriasVencidasDobro || 0));
-    var feriasDobro = base * periodosDobro * 2;
-    var tercoFeriasDobro = feriasDobro / 3;
-
-    var mesesContrato = Math.max(1, Math.round(diffDias(admissao, fimEfetivo) / 30.44));
-    var fgtsEstimado = false, saldoFgts = +inp.saldoFgts || 0;
-    if(!(saldoFgts > 0)){ saldoFgts = base * 0.08 * mesesContrato; fgtsEstimado = true; }
-    var pctMulta = motivo === 'sem_justa_causa' ? 0.40 : (motivo === 'acordo' ? 0.20 : 0);
-
-    var baseFgtsVerbas = saldoSalario + valorAviso + decimoTerceiro;
-    var fgtsVerbas = 0.08 * baseFgtsVerbas;
-    var baseMultaTotal = saldoFgts + fgtsVerbas;
-    var multaFgts = saldoFgts * pctMulta;
-    var multaFgtsVerbas = fgtsVerbas * pctMulta;
-    var multaTotal = multaFgts + multaFgtsVerbas;
-
+    /* FGTS: o depósito de 8% incide também sobre aviso e 13º (Súmula 305 do TST);
+       a multa NÃO incide sobre o aviso indenizado nem sobre a projeção dele (OJ 42, II, da SDI-1; IRR 255 do TST). */
     var adiantamento13 = Math.max(0, +inp.adiantamento13 || 0);
-    var outrosDescontos = Math.max(0, +inp.outrosDescontos || 0);
-    var verbas = saldoSalario + valorAviso + decimoTerceiro + feriasProp + tercoFeriasProp
-               + feriasSimples + tercoFeriasSimples + feriasDobro + tercoFeriasDobro;
-    var descontos = descontoAviso + adiantamento13 + outrosDescontos;
-    var totalVerbas = verbas - descontos;
-    var totalRescisaoComMulta = Math.max(0, totalVerbas + multaTotal);
-    var saqueFgts = motivo === 'sem_justa_causa' ? baseMultaTotal : (motivo === 'acordo' ? baseMultaTotal * 0.8 : 0);
-    var totalComSaqueFgts = totalRescisaoComMulta + saqueFgts;
+    var saldoFgts = +inp.saldoFgts || 0, fgtsEstimado = !(saldoFgts > 0), mf = mesesFgts(admissao, desligamento);
+    if(fgtsEstimado) saldoFgts = r2(base * 0.08 * (mf.meses + mf.avos13 / 12));
+    var abate13 = fgtsEstimado ? 0 : adiantamento13; /* a 1ª parcela já depositada está no saldo informado */
+    var fgtsVerbas = r2(0.08 * (saldoSalario + valorAviso + Math.max(0, decimoTerceiro - abate13)));
+    var fgtsVerbasMulta = r2(0.08 * (saldoSalario + Math.max(0, base * avosSemAviso / 12 - abate13)));
+    var baseMulta = r2(saldoFgts + fgtsVerbasMulta), multa = r2(baseMulta * regra.multa);
+    var fgtsTotal = r2(saldoFgts + fgtsVerbas);
+    var bloqueado = inp.saqueAniversario === 'sim' && regra.saque > 0;
+    var saqueFgts = bloqueado ? 0 : r2(fgtsTotal * regra.saque);
+
+    /* Totais */
+    var outros = Math.max(0, +inp.outrosDescontos || 0);
+    var verbas = r2(saldoSalario + valorAviso + indenizacao479 + decimoTerceiro + feriasProp + tercoFeriasProp
+      + feriasSimples + tercoFeriasSimples + feriasDobro + tercoFeriasDobro);
+    var descontos = r2(descontoAviso + adiantamento13 + outros);
+    var saldoVerbas = r2(verbas - descontos), totalVerbas = Math.max(0, saldoVerbas);
+    if(saldoVerbas < 0) alertas.push('Os descontos informados passaram das verbas, por isso o total das verbas ficou em R$ 0,00. A lei limita a compensação na rescisão a um mês de remuneração (CLT, art. 477, § 5º): vale conferir esses descontos.');
+    else if(descontoAviso + outros > base) alertas.push('Os descontos passam de um mês de remuneração, que é o limite de compensação na rescisão (CLT, art. 477, § 5º). Vale conferir.');
+
+    /* INSS e IRRF: só saldo de salário e 13º. Aviso indenizado, férias indenizadas, art. 479 e multa ficam fora. */
+    var calculaDescontos = anoSaida >= TABELAS_ANO;
+    var inssSaldo = 0, inss13 = 0, irSaldo = 0, ir13 = 0;
+    if(calculaDescontos){
+      inssSaldo = calcInss(saldoSalario); inss13 = calcInss(decimoTerceiro);
+      irSaldo = calcIrrf(saldoSalario, inssSaldo); ir13 = calcIrrf(decimoTerceiro, inss13);
+      if(anoSaida > TABELAS_ANO) alertas.push('INSS e Imposto de Renda foram estimados com as tabelas de ' + TABELAS_ANO + '. Os valores de ' + anoSaida + ' podem ser diferentes.');
+    }
+    var tributos = r2(inssSaldo + inss13 + irSaldo + ir13);
 
     return {
-      salario: salario, mediaVariavel: media, base: base,
-      anosCompletos: anos, diasAviso: diasAviso, diasProjecao: diasProjecao, diasSaldo: diasSaldo,
-      fimEfetivo: fimEfetivo, mesesContrato: mesesContrato,
+      motivo: inp.motivo, aviso: inp.aviso, salario: salario, mediaVariavel: media, base: base, anosCompletos: anos,
+      diasAviso: diasAviso, diasPagos: diasPagos, diasSaldo: diasSaldo, fimEfetivo: fimEfetivo, anoSaida: anoSaida,
       saldoSalario: saldoSalario, valorAviso: valorAviso, descontoAviso: descontoAviso,
-      avos13: avos13, decimoTerceiro: decimoTerceiro,
-      avosFerias: avosFerias, feriasProp: feriasProp, tercoFeriasProp: tercoFeriasProp,
-      periodosSimples: periodosSimples, feriasSimples: feriasSimples, tercoFeriasSimples: tercoFeriasSimples,
-      periodosDobro: periodosDobro, feriasDobro: feriasDobro, tercoFeriasDobro: tercoFeriasDobro,
-      saldoFgts: saldoFgts, fgtsEstimado: fgtsEstimado, pctMulta: pctMulta,
-      baseFgtsVerbas: baseFgtsVerbas, fgtsVerbas: fgtsVerbas,
-      baseMultaTotal: baseMultaTotal, multaFgts: multaFgts, multaFgtsVerbas: multaFgtsVerbas, multaTotal: multaTotal,
-      saqueFgts: saqueFgts,
-      adiantamento13: adiantamento13, outrosDescontos: outrosDescontos,
-      verbas: verbas, descontos: descontos,
-      totalVerbas: totalVerbas,
-      totalRescisaoComMulta: totalRescisaoComMulta,
-      totalComSaqueFgts: totalComSaqueFgts
+      diasRestantes: diasRestantes, indenizacao479: indenizacao479,
+      avosAno: avosAno, avosProx: avosProx, avos13: avos13, decimoTerceiro: decimoTerceiro,
+      avosFerias: avosFer, feriasProp: feriasProp, tercoFeriasProp: tercoFeriasProp,
+      periodosSimples: simples, feriasSimples: feriasSimples, tercoFeriasSimples: tercoFeriasSimples,
+      periodosDobro: dobro, feriasDobro: feriasDobro, tercoFeriasDobro: tercoFeriasDobro,
+      saldoFgts: saldoFgts, fgtsEstimado: fgtsEstimado, mesesFgts: mf.meses, avos13Fgts: mf.avos13,
+      fgtsVerbas: fgtsVerbas, fgtsVerbasMulta: fgtsVerbasMulta, baseMulta: baseMulta, pctMulta: regra.multa, multa: multa,
+      fgtsTotal: fgtsTotal, pctSaque: regra.saque, saqueFgts: saqueFgts, bloqueado: bloqueado,
+      adiantamento13: adiantamento13, outrosDescontos: outros, verbas: verbas, descontos: descontos,
+      totalVerbas: totalVerbas, total: r2(totalVerbas + multa),
+      calculaDescontos: calculaDescontos, inssSaldo: inssSaldo, inss13: inss13, irSaldo: irSaldo, ir13: ir13,
+      tributos: tributos, liquido: Math.max(0, r2(totalVerbas - tributos)), alertas: alertas
     };
   }
 
-  function reflexosAdicional(mensalDevido, meses){
-    var periodo = mensalDevido * meses;
-    var reflexo13 = mensalDevido * meses / 12;
-    var reflexoFerias = mensalDevido * meses / 12 * 4 / 3;
-    var fgts = 0.08 * (periodo + reflexo13);
-    return { periodo: periodo, reflexo13: reflexo13, reflexoFerias: reflexoFerias,
-             fgts: fgts, total: periodo + reflexo13 + reflexoFerias + fgts };
+  function validarMeses(meses, campo, alertas){
+    if(!(meses > 0)) throw erro('Informe quantos meses, por exemplo 12.', campo);
+    if(meses % 1) throw erro('Informe os meses em número inteiro, por exemplo 12.', campo);
+    if(meses > LIMITE_MESES){
+      alertas.push('O cálculo foi limitado aos últimos 60 meses, porque em regra só é possível cobrar na Justiça os últimos 5 anos.');
+      return LIMITE_MESES;
+    }
+    return meses;
+  }
+  /* 13º = 1/12 por mês; férias + 1/3 = 1/12 × 4/3; FGTS de 8% sobre o período e o 13º. */
+  function reflexos(periodo){
+    var d13 = r2(periodo / 12), fer = r2(periodo / 12 * 4 / 3), fgts = r2(0.08 * (periodo + d13));
+    return { reflexo13: d13, reflexoFerias: fer, fgts: fgts, total: r2(periodo + d13 + fer + fgts) };
   }
 
   function calcInsalubridade(inp){
-    var base = +inp.base || 0, grau = +inp.grau || 0;
-    var meses = Math.max(0, +inp.meses || 0);
-    var recebido = Math.max(0, +inp.recebidoMensal || 0);
-    if(base <= 0) throw new Error('Informe uma base de cálculo maior que zero.');
-    if([10,20,40].indexOf(grau) < 0) throw new Error('O grau de insalubridade deve ser 10%, 20% ou 40%.');
-    if(meses <= 0) throw new Error('Informe os meses de exposição no período.');
-    var mensal = base * grau / 100;
-    var diferencaMensal = Math.max(0, mensal - recebido);
-    var r = reflexosAdicional(diferencaMensal, meses);
-    return { base: base, grau: grau, meses: meses, mensal: mensal,
-             recebidoMensal: recebido, diferencaMensal: diferencaMensal,
-             periodo: r.periodo, reflexo13: r.reflexo13, reflexoFerias: r.reflexoFerias,
-             fgts: r.fgts, total: r.total };
+    var grau = +inp.grau || 0, recebido = Math.max(0, +inp.recebidoMensal || 0), alertas = [];
+    if([10,20,40].indexOf(grau) < 0) throw erro('Escolha o grau: 10%, 20% ou 40%.', 'i-grau');
+    var meses = validarMeses(+inp.meses || 0, 'i-meses', alertas);
+    var fim = parseDataISO(inp.fim);
+    if(!fim) throw erro('Informe a data final do período.', 'i-fim');
+    var fixa = +inp.base || 0, faixas = [], periodo = 0, mensal = 0;
+    for(var k = meses - 1; k >= 0; k--){
+      var d = new Date(Date.UTC(fim.getUTCFullYear(), fim.getUTCMonth() - k, 1));
+      var b = fixa > 0 ? fixa : salarioMinimoEm(d.getUTCFullYear(), d.getUTCMonth() + 1);
+      var ult = faixas[faixas.length - 1];
+      if(!ult || ult.base !== b){
+        ult = { base: b, meses: 0, mensal: r2(b * grau / 100) };
+        ult.diferenca = r2(Math.max(0, ult.mensal - recebido));
+        faixas.push(ult);
+      }
+      ult.meses++;
+      mensal = ult.mensal;
+    }
+    faixas.forEach(function(f){ f.total = r2(f.diferenca * f.meses); periodo = r2(periodo + f.total); });
+    var r = reflexos(periodo), ultima = faixas[faixas.length - 1];
+    if(recebido >= mensal && recebido > 0) alertas.push('O valor que você já recebe é igual ou maior que o estimado. Por esta conta, não aparece diferença no mês mais recente.');
+    return { grau: grau, meses: meses, baseFixa: fixa > 0, base: ultima.base, faixas: faixas, mensal: mensal,
+      recebidoMensal: recebido, diferencaMensal: ultima.diferenca, periodo: periodo,
+      reflexo13: r.reflexo13, reflexoFerias: r.reflexoFerias, fgts: r.fgts, total: r.total, alertas: alertas };
   }
 
   function calcPericulosidade(inp){
-    var salarioBase = +inp.salarioBase || 0;
-    var meses = Math.max(0, +inp.meses || 0);
-    var recebido = Math.max(0, +inp.recebidoMensal || 0);
-    if(salarioBase <= 0) throw new Error('Informe um salário base maior que zero.');
-    if(meses <= 0) throw new Error('Informe os meses de exposição no período.');
-    var mensal = salarioBase * 0.30;
-    var diferencaMensal = Math.max(0, mensal - recebido);
-    var r = reflexosAdicional(diferencaMensal, meses);
-    return { salarioBase: salarioBase, meses: meses, mensal: mensal,
-             recebidoMensal: recebido, diferencaMensal: diferencaMensal,
-             periodo: r.periodo, reflexo13: r.reflexo13, reflexoFerias: r.reflexoFerias,
-             fgts: r.fgts, total: r.total };
+    var salario = +inp.salarioBase || 0, recebido = Math.max(0, +inp.recebidoMensal || 0), alertas = [];
+    if(salario <= 0) throw erro('Informe o salário base, por exemplo 2.500,00.', 'p-salario');
+    var meses = validarMeses(+inp.meses || 0, 'p-meses', alertas);
+    var mensal = r2(salario * 0.30), diferenca = r2(Math.max(0, mensal - recebido));
+    var grau = +inp.grauInsalubridade || 0, sm = +inp.salarioMinimo || 0, insal = r2(sm * grau / 100);
+    if(grau > 0){
+      alertas.push(insal > mensal
+        ? 'Os dois adicionais não se somam. No seu caso, a insalubridade estimada (' + brl(insal) + ' por mês) é maior que a periculosidade (' + brl(mensal) + '). Vale fazer a conta também na aba Insalubridade.'
+        : 'Os dois adicionais não se somam. No seu caso, a periculosidade estimada (' + brl(mensal) + ' por mês) é ' + (insal === mensal ? 'igual à' : 'maior que a') + ' insalubridade (' + brl(insal) + ').');
+    }
+    if(recebido >= mensal) alertas.push('O valor que você já recebe é igual ou maior que o estimado. Por esta conta, não aparece diferença.');
+    var periodo = r2(diferenca * meses), r = reflexos(periodo);
+    return { base: salario, meses: meses, mensal: mensal, insalubridadeMensal: insal,
+      faixas: [{ base: salario, meses: meses, mensal: mensal, diferenca: diferenca, total: periodo }],
+      recebidoMensal: recebido, diferencaMensal: diferenca, periodo: periodo,
+      reflexo13: r.reflexo13, reflexoFerias: r.reflexoFerias, fgts: r.fgts, total: r.total, alertas: alertas };
+  }
+
+  /* Divide o período entre as regras: até 15/12/2026, de 16/12/2026 a 15/12/2027 e depois. */
+  function dividirPeriodo(fim, meses){
+    var inicio = addDias(addMeses(addDias(fim, 1), -meses), 0), fimEx = addDias(fim, 1), total = diffDias(inicio, fimEx);
+    var c1 = parseDataISO(INICIO_42H), c2 = parseDataISO(INICIO_40H), muitoAntes = new Date(0), muitoDepois = new Date(Date.UTC(2200,0,1));
+    return [[muitoAntes,c1,220,'Até 15/12/2026 (44 horas por semana)',false],
+            [c1,c2,210,'De 16/12/2026 a 15/12/2027 (42 horas por semana)',true],
+            [c2,muitoDepois,200,'Desde 16/12/2027 (40 horas por semana)',true]].map(function(t){
+      var a = inicio > t[0] ? inicio : t[0], b = fimEx < t[1] ? fimEx : t[1];
+      return { divisor: t[2], nome: t[3], novo: t[4], meses: b > a ? meses * diffDias(a, b) / total : 0 };
+    }).filter(function(t){ return t.meses > 0; });
   }
 
   function calcHorasExtras(inp){
-    var salario = +inp.salario || 0;
-    var jornada = +inp.jornadaMensal || 0;
-    if(salario <= 0) throw new Error('Informe um salário maior que zero.');
-    if(jornada <= 0) throw new Error('Informe uma jornada mensal (divisor) maior que zero.');
-    var qtd50 = Math.max(0, +inp.qtd50 || 0), pct50 = Math.max(0, +inp.pct50 || 0);
-    var qtd100 = Math.max(0, +inp.qtd100 || 0), pct100 = Math.max(0, +inp.pct100 || 0);
-    if(qtd50 <= 0 && qtd100 <= 0) throw new Error('Informe a quantidade de horas extras por mês (normais ou em domingo/feriado).');
-    var valorHora = salario / jornada;
-    var valorHoraExtra50 = valorHora * (1 + pct50 / 100);
-    var valorHoraExtra100 = valorHora * (1 + pct100 / 100);
-    var valor50 = valorHoraExtra50 * qtd50;
-    var valor100 = valorHoraExtra100 * qtd100;
-    var subtotal = valor50 + valor100;
-    var uteis = Math.max(1, +inp.diasUteis || 25);
-    var domingos = Math.max(0, +inp.domingosFeriados || 0);
-    var reflexoDsr = subtotal / uteis * domingos;
-    var totalMensal = subtotal + reflexoDsr;
-    var meses = Math.max(1, +inp.meses || 1);
-    var totalPeriodo = totalMensal * meses;
-    var reflexo13Periodo = totalMensal * meses / 12;
-    var reflexoFeriasPeriodo = totalMensal * meses / 12 * 4 / 3;
-    var fgtsPeriodo = 0.08 * (totalPeriodo + reflexo13Periodo);
-    return {
-      salario: salario, jornada: jornada,
-      qtd50: qtd50, pct50: pct50, qtd100: qtd100, pct100: pct100,
-      uteis: uteis, domingos: domingos, meses: meses,
-      valorHora: valorHora,
-      valorHoraExtra50: valorHoraExtra50, valorHoraExtra100: valorHoraExtra100,
-      valor50: valor50, valor100: valor100, subtotal: subtotal,
-      reflexoDsr: reflexoDsr, totalMensal: totalMensal,
-      totalPeriodo: totalPeriodo,
-      reflexo13Periodo: reflexo13Periodo,
-      reflexoFeriasPeriodo: reflexoFeriasPeriodo,
-      fgtsPeriodo: fgtsPeriodo,
-      totalGeral: totalPeriodo + reflexo13Periodo + reflexoFeriasPeriodo + fgtsPeriodo,
-      reflexo13Anual: totalMensal,
-      reflexoFeriasAnual: totalMensal * 4 / 3
-    };
+    var salario = +inp.salario || 0, adicionais = Math.max(0, +inp.adicionais || 0), alertas = [];
+    if(salario <= 0) throw erro('Informe o salário mensal, por exemplo 2.200,00.', 'h-salario');
+    var divisor = 0;
+    if(inp.jornada !== 'auto'){
+      divisor = inp.jornada === 'outro' ? (+inp.divisor || 0) : (+inp.jornada || 0);
+      if(divisor < 60 || divisor > 220) throw erro('O divisor é o total de horas do mês e fica, em regra, entre 60 e 220. Não use as horas da semana.', 'h-divisor');
+    }
+    var qtd50 = Math.max(0, +inp.qtd50 || 0), qtd100 = Math.max(0, +inp.qtd100 || 0);
+    if(qtd50 <= 0 && qtd100 <= 0) throw erro('Informe quantas horas extras você fazia por mês.', 'h-qtd50');
+    if(qtd50 + qtd100 > 400) throw erro('A quantidade de horas extras por mês está alta demais. Confira se você informou o total do mês.', 'h-qtd50');
+    var pct50 = inp.pct50 === undefined ? 50 : +inp.pct50, pct100 = inp.pct100 === undefined ? 100 : +inp.pct100;
+    if(!(pct50 >= 50)) throw erro('O adicional de hora extra não pode ser menor que 50% (Constituição, art. 7º, XVI).', 'h-pct50');
+    if(!(pct100 >= 50)) throw erro('Confira o adicional das horas em dia de folga. O mais comum é 100%.', 'h-pct100');
+    if(pct100 < 100 && qtd100 > 0) alertas.push('Trabalho em domingo ou feriado sem folga compensatória é, em regra, pago em dobro (100%). Você usou um percentual menor.');
+    var uteis = inp.diasUteis === undefined ? 25 : +inp.diasUteis, domingos = inp.domingosFeriados === undefined ? 5 : +inp.domingosFeriados;
+    if(!(uteis >= 1) || uteis + domingos > 31) throw erro('Confira os dias úteis e os domingos e feriados: juntos, não passam de 31.', 'h-uteis');
+    var meses = validarMeses(+inp.meses || 0, 'h-meses', alertas);
+    var fim = parseDataISO(inp.fim);
+    if(!fim) throw erro('Informe a data final do período.', 'h-fim');
+
+    var baseHora = salario + adicionais, periodo = 0, partes = dividirPeriodo(fim, meses);
+    partes.forEach(function(p){
+      if(divisor) p.divisor = divisor;
+      p.valorHora = baseHora / p.divisor;
+      p.valor50 = r2(p.valorHora * (1 + pct50 / 100) * qtd50);
+      p.valor100 = r2(p.valorHora * (1 + pct100 / 100) * qtd100);
+      p.subtotal = r2(p.valor50 + p.valor100);
+      p.dsr = r2(p.novo ? p.subtotal / 6 : p.subtotal / uteis * domingos);
+      p.totalMensal = r2(p.subtotal + p.dsr);
+      p.total = r2(p.totalMensal * p.meses);
+      periodo = r2(periodo + p.total);
+    });
+    var r = reflexos(periodo);
+    return { salario: salario, adicionais: adicionais, baseHora: baseHora, qtd50: qtd50, pct50: pct50, qtd100: qtd100, pct100: pct100,
+      uteis: uteis, domingos: domingos, meses: meses, partes: partes, mediaMensal: r2(periodo / meses), periodo: periodo,
+      reflexo13: r.reflexo13, reflexoFerias: r.reflexoFerias, fgts: r.fgts, total: r.total, alertas: alertas };
+  }
+  /*PURO-FIM*/
+
+  /* ===== Contagem de uso =====
+     Usa o Google Analytics (gtag) já instalado no site; sem ele, deixa o evento no dataLayer para o GTM.
+     Só envia o nome da aba e o ponto do clique: nunca valores, datas, motivo ou texto preenchido. */
+  function contar(evento, extra){
+    var dados = { ferramenta: 'calculadora_trabalhista' };
+    if(extra && extra.aba) dados.aba = extra.aba;
+    if(extra && extra.local) dados.local = extra.local;
+    try {
+      if(typeof window.gtag === 'function') window.gtag('event', evento, dados);
+      else {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ event: evento, ferramenta: dados.ferramenta, aba: dados.aba, local: dados.local });
+      }
+    } catch(e){}
   }
 
-  /* ===== Controle de abas ===== */
-  var tabButtons = document.querySelectorAll('.calc-tab');
-  var tabPanels = document.querySelectorAll('.calc-panel');
+  /* ===== Tela ===== */
+  function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function row(nome, mem, valor, cls, neg){
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + escHtml(nome) + (mem ? '<small>' + escHtml(mem) + '</small>' : '')
+      + '</td><td class="val">' + (neg && valor > 0 ? '- ' : '') + brl(valor) + '</td></tr>';
+  }
+  function secRow(t){ return '<tr class="sec"><td colspan="2">' + escHtml(t) + '</td></tr>'; }
+  function alertasHtml(lista){ return lista.map(function(a){ return '<p class="info alerta">' + escHtml(a) + '</p>'; }).join(''); }
+  function hojeISO(){
+    var h = new Date();
+    return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2,'0') + '-' + String(h.getDate()).padStart(2,'0');
+  }
+  function dataOuHoje(id){ return $(id).value || hojeISO(); }
+  /* Campo vazio usa o padrão; texto que não é número vira erro, nunca zero em silêncio. */
+  function num(id, padrao){
+    var el = $(id), v = lerNumero(el.value);
+    if(v === null || (el.validity && el.validity.badInput)) throw erro('Não entendi o valor "' + el.value + '". Escreva só o número, por exemplo 1.500,00.', id);
+    return isNaN(v) ? padrao : v;
+  }
+  function definirMensagem(msg){
+    document.querySelectorAll('.wa-res').forEach(function(a){ a.href = WA + '?text=' + encodeURIComponent(msg); });
+  }
+  function limparErro(aba){
+    $('erro-' + aba).textContent = ''; $('erro-' + aba).style.display = 'none';
+    document.querySelectorAll('#panel-' + aba + ' [aria-invalid]').forEach(function(c){ c.removeAttribute('aria-invalid'); });
+  }
+  function esconderResultado(aba){ $('res-' + aba).style.display = 'none'; definirMensagem(MSG_GERAL); }
+  function mostrarResultado(aba){
+    var res = $('res-' + aba), suave = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    res.style.display = 'block';
+    res.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' });
+    contar('calc_resultado', { aba: aba });
+  }
+  function ligar(aba, calcular){
+    var botao = $('btn-' + aba), painel = $('panel-' + aba);
+    botao.addEventListener('click', function(){
+      limparErro(aba);
+      try { calcular(); mostrarResultado(aba); }
+      catch(e){
+        esconderResultado(aba);
+        $('erro-' + aba).textContent = e.campo !== undefined ? e.message : 'Não foi possível calcular. Confira os dados e tente de novo.';
+        $('erro-' + aba).style.display = 'block';
+        if(e.campo && $(e.campo)){ $(e.campo).setAttribute('aria-invalid','true'); $(e.campo).focus(); }
+      }
+    });
+    /* Mudou um dado: o resultado antigo e o resumo do WhatsApp deixam de valer. */
+    painel.addEventListener('input', function(){ limparErro(aba); esconderResultado(aba); });
+    painel.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); botao.click(); } });
+  }
+
+  /* ===== Abas ===== */
+  var abas = document.querySelectorAll('.calc-tab'), paineis = document.querySelectorAll('.calc-panel');
   function ativarAba(nome){
-    tabButtons.forEach(function(b){
+    abas.forEach(function(b){
       var ativa = b.getAttribute('data-tab') === nome;
       b.classList.toggle('is-active', ativa);
       b.setAttribute('aria-selected', ativa ? 'true' : 'false');
     });
-    tabPanels.forEach(function(p){
-      var ativo = p.id === 'panel-' + nome;
-      p.classList.toggle('is-active', ativo);
-      p.hidden = !ativo;
-    });
+    paineis.forEach(function(p){ var ativo = p.id === 'panel-' + nome; p.classList.toggle('is-active', ativo); p.hidden = !ativo; });
   }
   function normalizarAba(raw){
     var s = String(raw || '').toLowerCase().trim();
     if(s === 'horas-extras' || s === 'horas') return 'horas';
-    if(['rescisao','insalubridade','periculosidade'].indexOf(s) > -1) return s;
-    return '';
+    return ['rescisao','insalubridade','periculosidade'].indexOf(s) > -1 ? s : '';
   }
-  function parametroUrlAba(nome){
-    return nome === 'horas' ? 'horas-extras' : nome;
-  }
-  tabButtons.forEach(function(b){
+  abas.forEach(function(b){
     b.addEventListener('click', function(){
       var nome = b.getAttribute('data-tab');
       ativarAba(nome);
-      if(history.replaceState) history.replaceState(null, '', '?aba=' + parametroUrlAba(nome));
+      try { /* mantém os outros parâmetros do endereço, como os de campanha (utm) */
+        var u = new URL(location.href);
+        u.searchParams.set('aba', nome === 'horas' ? 'horas-extras' : nome);
+        history.replaceState(null, '', u.pathname + u.search);
+      } catch(e){}
     });
   });
-  var abaParam = '';
-  try {
-    abaParam = normalizarAba(new URLSearchParams(location.search).get('aba'));
-  } catch(e){}
-  var hashInicial = normalizarAba((location.hash || '').replace(/^#/, ''));
-  if(abaParam || hashInicial){
-    ativarAba(abaParam || hashInicial);
-  }
+  var abaInicial = '';
+  try { abaInicial = normalizarAba(new URLSearchParams(location.search).get('aba')); } catch(e){}
+  abaInicial = abaInicial || normalizarAba((location.hash || '').replace(/^#/, ''));
+  if(abaInicial) ativarAba(abaInicial);
 
   /* ===== 1. RESCISÃO ===== */
   var MOT = {
-    sem_justa_causa: 'Dispensa sem justa causa',
-    pedido_demissao: 'Pedido de demissão',
-    acordo: 'Acordo entre as partes (art. 484-A da CLT)',
+    sem_justa_causa: 'Dispensa sem justa causa', pedido_demissao: 'Pedido de demissão',
+    acordo: 'Acordo entre as partes (art. 484-A da CLT)', rescisao_indireta: 'Rescisão indireta (falta grave da empresa)',
+    fim_prazo: 'Fim do contrato de experiência ou a prazo', antecipado_empresa: 'Contrato a prazo encerrado antes pela empresa',
     justa_causa: 'Dispensa por justa causa'
   };
-  function ajustaAviso(){
-    var mot = $('r-motivo').value, sel = $('r-aviso'), box = $('box-aviso');
-    var ops = {
-      sem_justa_causa: [
-        ['indenizado','Indenizado (fui dispensado na hora)'],
-        ['trabalhado','Trabalhado (cumpri o aviso)']
-      ],
-      pedido_demissao: [
-        ['trabalhado','Cumpri o aviso'],
-        ['nao_cumprido','Não cumpri o aviso'],
-        ['dispensado','A empresa me dispensou de cumprir']
-      ],
-      acordo: [
-        ['indenizado','Indenizado pela metade (regra do acordo)']
-      ],
-      justa_causa: []
-    };
+  var AVISOS = {
+    sem_justa_causa: [['indenizado','Não trabalhei o aviso (saí na hora)'],['trabalhado_30','Trabalhei 30 dias de aviso'],['trabalhado_total','Trabalhei todos os dias do aviso, inclusive os que passam de 30']],
+    pedido_demissao: [['trabalhado','Cumpri o aviso'],['nao_cumprido','Não cumpri o aviso'],['dispensado','A empresa me dispensou de cumprir']],
+    acordo: [['indenizado','Não trabalhei o aviso (pago pela metade)'],['trabalhado','Trabalhei o aviso']]
+  };
+  function ajustarMotivo(){
+    var mot = $('r-motivo').value, ops = AVISOS[mot] || [], sel = $('r-aviso');
     sel.innerHTML = '';
-    (ops[mot] || []).forEach(function(o){
-      var e = document.createElement('option');
-      e.value = o[0]; e.textContent = o[1];
-      sel.appendChild(e);
+    ops.forEach(function(o){ var e = document.createElement('option'); e.value = o[0]; e.textContent = o[1]; sel.appendChild(e); });
+    $('box-aviso').style.display = ops.length ? '' : 'none';
+    $('box-fim-previsto').style.display = mot === 'antecipado_empresa' ? '' : 'none';
+  }
+  $('r-motivo').addEventListener('change', ajustarMotivo);
+  ajustarMotivo();
+  function dicaFerias(){
+    var a = parseDataISO($('r-admissao').value), d = parseDataISO($('r-desligamento').value), el = $('r-ferias-dica');
+    if(!a || !d || d < a || a.getUTCFullYear() < 1950){ el.style.display = 'none'; return; }
+    var n = anosCompletos(a, d);
+    el.textContent = n === 0
+      ? 'Pelas datas, você não completou um ano de empresa. Deixe os dois campos de férias vencidas em branco: as férias proporcionais são calculadas sozinhas.'
+      : 'Pelas datas, você completou ' + n + ' período(s) de férias. Informe abaixo só os que você NÃO tirou nem recebeu.';
+    el.style.display = 'block';
+  }
+  $('r-admissao').addEventListener('input', dicaFerias);
+  $('r-desligamento').addEventListener('input', dicaFerias);
+  dicaFerias();
+
+  ligar('rescisao', function(){
+    var mot = $('r-motivo').value;
+    var r = calcRescisao({
+      salario: num('r-salario', 0), mediaVariavel: num('r-media', 0), motivo: mot, aviso: $('r-aviso').value,
+      admissao: $('r-admissao').value, desligamento: $('r-desligamento').value, fimPrevisto: $('r-fim-previsto').value,
+      feriasVencidasSimples: num('r-ferias-simples', 0), feriasVencidasDobro: num('r-ferias-dobro', 0),
+      saldoFgts: num('r-fgts', 0), saqueAniversario: $('r-saque-aniversario').value,
+      adiantamento13: num('r-adiant13', 0), outrosDescontos: num('r-descontos', 0)
     });
-    box.style.display = (ops[mot] && ops[mot].length) ? '' : 'none';
-  }
-  $('r-motivo').addEventListener('change', ajustaAviso);
-  ajustaAviso();
-
-  function formatUTCDate(d){
-    var dia = String(d.getUTCDate()).padStart(2,'0');
-    var mes = String(d.getUTCMonth() + 1).padStart(2,'0');
-    return dia + '/' + mes + '/' + d.getUTCFullYear();
-  }
-
-  $('btn-rescisao').addEventListener('click', function(){
-    setErr('erro-rescisao', '');
-    try {
-      var sal = parseBRL($('r-salario').value);
-      var mot = $('r-motivo').value;
-      var av = $('r-aviso').value || 'trabalhado';
-      var r = calcRescisao({
-        salario: isNaN(sal) ? 0 : sal,
-        mediaVariavel: parseBRLOrZero('r-media'),
-        motivo: mot,
-        aviso: av,
-        admissao: $('r-admissao').value,
-        desligamento: $('r-desligamento').value,
-        feriasVencidasSimples: parseIntOrZero('r-ferias-simples'),
-        feriasVencidasDobro: parseIntOrZero('r-ferias-dobro'),
-        saldoFgts: parseBRLOrZero('r-fgts'),
-        adiantamento13: parseBRLOrZero('r-adiant13'),
-        outrosDescontos: parseBRLOrZero('r-descontos')
-      });
-
-      var h = '';
-      h += secRow('Verbas rescisórias (valores brutos)');
-      if(r.mediaVariavel > 0){
-        h += row('Base de cálculo (salário + média de variáveis)',
-          brl(r.salario) + ' + ' + brl(r.mediaVariavel) + ' — usada para aviso prévio, 13º e férias',
-          r.base, 'sub');
-      }
-      h += row('Saldo de salário',
-        brl(r.salario) + ' ÷ 30 × ' + r.diasSaldo + ' dia(s)',
-        r.saldoSalario);
-
-      if(r.valorAviso > 0){
-        var memAviso = brl(r.base) + ' ÷ 30 × ' + r.diasAviso + ' dias (30 + 3 × ' + r.anosCompletos + ' ano(s) completo(s))';
-        if(mot === 'acordo') memAviso += ' ÷ 2 (regra do acordo, art. 484-A)';
-        h += row(mot === 'acordo' ? 'Aviso prévio indenizado (metade)' : 'Aviso prévio indenizado',
-          memAviso, r.valorAviso);
-      }
-
-      if(r.decimoTerceiro > 0){
-        var mem13 = r.avos13 + '/12 × ' + brl(r.base);
-        if(r.diasProjecao > 0) mem13 += ' (com projeção de ' + r.diasProjecao + ' dias do aviso até ' + formatUTCDate(r.fimEfetivo) + ')';
-        h += row('13º salário proporcional', mem13, r.decimoTerceiro);
-      }
-
-      if(r.feriasProp > 0){
-        var memFerias = r.avosFerias + '/12 × ' + brl(r.base);
-        if(r.diasProjecao > 0) memFerias += ' (com projeção do aviso até ' + formatUTCDate(r.fimEfetivo) + ')';
-        h += row('Férias proporcionais', memFerias, r.feriasProp);
-        h += row('Terço constitucional das férias proporcionais',
-          '1/3 × ' + brl(r.feriasProp), r.tercoFeriasProp);
-      }
-
-      if(r.periodosSimples > 0){
-        h += row('Férias vencidas simples',
-          r.periodosSimples + ' período(s) × ' + brl(r.base), r.feriasSimples);
-        h += row('Terço das férias vencidas simples',
-          '1/3 × ' + brl(r.feriasSimples), r.tercoFeriasSimples);
-      }
-
-      if(r.periodosDobro > 0){
-        h += row('Férias vencidas em dobro (art. 137 da CLT)',
-          r.periodosDobro + ' período(s) × ' + brl(r.base) + ' × 2', r.feriasDobro);
-        h += row('Terço das férias vencidas em dobro',
-          '1/3 × ' + brl(r.feriasDobro) + ' (calculado sobre o valor em dobro)', r.tercoFeriasDobro);
-      }
-
-      if(r.descontos > 0){
-        h += secRow('Descontos');
-        if(r.descontoAviso > 0){
-          h += row('Desconto do aviso prévio não cumprido',
-            '30 dias × (' + brl(r.salario) + ' ÷ 30)', r.descontoAviso, 'neg', true);
-        }
-        if(r.adiantamento13 > 0){
-          h += row('Desconto do adiantamento de 13º salário',
-            'valor já adiantado informado', r.adiantamento13, 'neg', true);
-        }
-        if(r.outrosDescontos > 0){
-          h += row('Outros descontos',
-            'valor informado', r.outrosDescontos, 'neg', true);
-        }
-      }
-
-      h += row('Total das verbas rescisórias (sem multa do FGTS)',
-        r.descontos > 0 ? brl(r.verbas) + ' − ' + brl(r.descontos) : 'soma das verbas brutas acima',
-        r.totalVerbas, 'sub');
-
-      h += secRow('FGTS e multa rescisória');
-      h += row('Saldo do FGTS' + (r.fgtsEstimado ? ' (estimado)' : ' (informado)'),
-        r.fgtsEstimado
-          ? '8% × ' + brl(r.base) + ' × ' + r.mesesContrato + ' mês(es) de contrato, sem correção'
-          : 'saldo anterior informado no campo acima',
-        r.saldoFgts, 'info-row');
-
-      var memBaseFgtsVerbas = '8% × (' + brl(r.saldoSalario);
-      if(r.valorAviso > 0) memBaseFgtsVerbas += ' + aviso ' + brl(r.valorAviso);
-      if(r.decimoTerceiro > 0) memBaseFgtsVerbas += ' + 13º ' + brl(r.decimoTerceiro);
-      memBaseFgtsVerbas += ' = ' + brl(r.baseFgtsVerbas) + ') — férias indenizadas e 1/3 não entram';
-      h += row('FGTS de 8% sobre as verbas rescisórias (depósito estimado)',
-        memBaseFgtsVerbas, r.fgtsVerbas, 'info-row');
-
-      if(r.pctMulta > 0){
-        var pctLabel = Math.round(r.pctMulta * 100);
-        h += row('Multa do FGTS (' + pctLabel + '%)',
-          pctLabel + '% × (saldo ' + brl(r.saldoFgts) + ' + depósito 8% sobre verbas ' + brl(r.fgtsVerbas) + ' = ' + brl(r.baseMultaTotal) + ') — '
-          + brl(r.multaFgts) + ' sobre o saldo + ' + brl(r.multaFgtsVerbas) + ' sobre os 8% das verbas',
-          r.multaTotal);
-      }
-
-      h += row('Total estimado da rescisão',
-        r.pctMulta > 0
-          ? 'verbas rescisórias (' + brl(r.totalVerbas) + ') + multa do FGTS (' + brl(r.multaTotal) + ') — sem incluir o saque do saldo'
-          : 'verbas rescisórias brutas após descontos, sem INSS e IR',
-        r.totalRescisaoComMulta, 'tot');
-
-      if(r.saqueFgts > 0){
-        h += row(
-          mot === 'acordo' ? 'Referência: total + saque de até 80% do FGTS' : 'Referência: total + saque integral do FGTS',
-          brl(r.totalRescisaoComMulta) + ' + ' + (mot === 'acordo' ? '80%' : '100%') + ' de ' + brl(r.baseMultaTotal) + ' (' + brl(r.saqueFgts) + ')',
-          r.totalComSaqueFgts, 'tot-alt');
-      }
-
-      $('r-tabela').innerHTML = h;
-      $('r-total').textContent = brl(r.totalRescisaoComMulta);
-      var resumo = MOT[mot] + ' · ' + r.anosCompletos + ' ano(s) completo(s) de empresa · salário de ' + brl(r.salario);
-      if(r.mediaVariavel > 0) resumo += ' + média de variáveis ' + brl(r.mediaVariavel);
-      $('r-resumo').textContent = resumo;
-
-      var saqueTxt = mot === 'sem_justa_causa'
-        ? 'Você pode sacar o FGTS total estimado: ' + brl(r.baseMultaTotal) + ' (saldo ' + brl(r.saldoFgts) + ' + depósito de 8% sobre as verbas ' + brl(r.fgtsVerbas) + '), além da multa de 40% (' + brl(r.multaTotal) + ').'
-        : mot === 'acordo'
-        ? 'No acordo (art. 484-A), você pode sacar até 80% do FGTS total estimado: ' + brl(r.saqueFgts) + ' (80% de ' + brl(r.baseMultaTotal) + '), além da multa de 20% (' + brl(r.multaTotal) + ').'
-        : 'Nesse tipo de saída, em regra, não há saque imediato do FGTS nem multa rescisória.';
-      var seguroTxt = mot === 'sem_justa_causa'
-        ? ' Você pode ter direito ao <b>seguro-desemprego</b>, se cumprir os requisitos.'
-        : ' Nesse tipo de saída, não há direito ao seguro-desemprego.';
-      $('r-fgtsinfo').innerHTML = '<b>FGTS e seguro-desemprego:</b> ' + saqueTxt + seguroTxt;
-
-      var fim = r.fimEfetivo;
-      var limite = new Date(fim.getUTCFullYear() + 2, fim.getUTCMonth(), fim.getUTCDate());
-      var hoje = new Date(); hoje.setHours(0,0,0,0);
-      var dl = limite.toLocaleDateString('pt-BR');
-      $('r-prazo').innerHTML = hoje > limite
-        ? '<b>Atenção ao prazo:</b> o prazo de 2 anos para cobrar diferenças da rescisão na Justiça terminou em ' + dl + '. Ainda pode ser possível buscar o reconhecimento do tempo para a aposentadoria.'
-        : '<b>Prazo para cobrar diferenças:</b> até ' + dl + ' (2 anos após o fim do contrato' + (r.diasProjecao > 0 ? ', considerando a projeção do aviso prévio' : '') + '). Na ação, é possível cobrar valores dos últimos 5 anos.';
-
-      var msg = 'Olá, Dr. Gabriel! Usei a calculadora de rescisão do site. Motivo: ' + MOT[mot]
-        + '. Tempo de empresa: ' + r.anosCompletos + ' ano(s). Estimativa da rescisão: ' + brl(r.totalRescisaoComMulta)
-        + '. Gostaria de conferir o cálculo completo.';
-      document.querySelectorAll('.wa-res').forEach(function(a){ a.href = waLink(msg); });
-
-      $('res-rescisao').style.display = 'block';
-      $('res-rescisao').scrollIntoView({behavior:'smooth', block:'start'});
-      if(window.gtag){ try{ gtag('event','calculadora_rescisao',{motivo:mot}); }catch(e){} }
-    } catch(e){
-      setErr('erro-rescisao', e.message);
-      $('res-rescisao').style.display = 'none';
+    var proj = r.diasPagos > 0 ? ', contando o aviso até ' + fmtData(r.fimEfetivo) : '';
+    var h = secRow('Verbas rescisórias (valores brutos)');
+    if(r.mediaVariavel > 0) h += row('Base de cálculo (salário + média de variáveis)', brl(r.salario) + ' + ' + brl(r.mediaVariavel) + ': usada para aviso prévio, 13º e férias', r.base, 'sub');
+    h += row('Saldo de salário', brl(r.salario) + ' ÷ 30 × ' + r.diasSaldo + ' dia(s)', r.saldoSalario);
+    if(r.valorAviso > 0) h += row(
+      mot === 'acordo' ? 'Aviso prévio indenizado (metade)' : (r.aviso === 'trabalhado_30' ? 'Aviso prévio: dias além dos 30 trabalhados' : 'Aviso prévio indenizado'),
+      brl(r.base) + ' ÷ 30 × ' + r.diasPagos + ' dias' + (mot === 'acordo' ? ' ÷ 2' : '') + '. Aviso total: ' + r.diasAviso + ' dias (30 + 3 por ano completo: ' + r.anosCompletos + ' ano(s), máximo de 90)', r.valorAviso);
+    if(r.indenizacao479 > 0) h += row('Indenização pelo fim antecipado (art. 479 da CLT)', 'metade de ' + r.diasRestantes + ' dia(s) que faltavam: ' + brl(r.base) + ' ÷ 30 × ' + r.diasRestantes + ' ÷ 2', r.indenizacao479);
+    if(r.decimoTerceiro > 0) h += row('13º salário proporcional',
+      (r.avosProx > 0 ? r.avosAno + '/12 de ' + r.anoSaida + ' + ' + r.avosProx + '/12 de ' + (r.anoSaida + 1) : r.avosAno + '/12') + ' × ' + brl(r.base) + proj, r.decimoTerceiro);
+    if(r.feriasProp > 0){
+      h += row('Férias proporcionais', r.avosFerias + '/12 × ' + brl(r.base) + proj, r.feriasProp);
+      h += row('Terço das férias proporcionais', '1/3 × ' + brl(r.feriasProp), r.tercoFeriasProp);
     }
+    if(r.periodosSimples > 0){
+      h += row('Férias vencidas simples', r.periodosSimples + ' período(s) × ' + brl(r.base), r.feriasSimples);
+      h += row('Terço das férias vencidas simples', '1/3 × ' + brl(r.feriasSimples), r.tercoFeriasSimples);
+    }
+    if(r.periodosDobro > 0){
+      h += row('Férias vencidas em dobro (art. 137 da CLT)', r.periodosDobro + ' período(s) × ' + brl(r.base) + ' × 2', r.feriasDobro);
+      h += row('Terço das férias vencidas em dobro', '1/3 × ' + brl(r.feriasDobro), r.tercoFeriasDobro);
+    }
+    if(r.descontos > 0){
+      h += secRow('Descontos informados');
+      if(r.descontoAviso > 0) h += row('Aviso prévio não cumprido', '30 dias de salário', r.descontoAviso, 'neg', true);
+      if(r.adiantamento13 > 0) h += row('13º já recebido', 'valor informado', r.adiantamento13, 'neg', true);
+      if(r.outrosDescontos > 0) h += row('Outros descontos', 'valor informado', r.outrosDescontos, 'neg', true);
+    }
+    h += row('Total bruto das verbas (sem a multa do FGTS)', r.descontos > 0 ? brl(r.verbas) + ' − ' + brl(r.descontos) : 'soma das verbas acima', r.totalVerbas, 'sub');
+
+    if(r.calculaDescontos){
+      h += secRow('INSS e Imposto de Renda (estimativa)');
+      h += row('INSS sobre o saldo de salário', 'tabela progressiva de ' + TABELAS_ANO, r.inssSaldo, 'neg', true);
+      if(r.decimoTerceiro > 0) h += row('INSS sobre o 13º', 'calculado separado do salário', r.inss13, 'neg', true);
+      h += row('Imposto de Renda', 'saldo de salário ' + brl(r.irSaldo) + ' + 13º ' + brl(r.ir13) + ', sem dependentes', r.irSaldo + r.ir13, 'neg', true);
+      h += row('Líquido estimado das verbas', 'aviso indenizado, férias indenizadas e multa do FGTS ficaram sem desconto', r.liquido, 'sub');
+    }
+
+    h += secRow('FGTS e multa');
+    h += row('Saldo do FGTS' + (r.fgtsEstimado ? ' (estimado)' : ' (informado)'),
+      r.fgtsEstimado ? '8% × ' + brl(r.base) + ' × (' + fmtNum(r.mesesFgts) + ' mês(es) até o mês anterior à saída + ' + r.avos13Fgts + '/12 de 13º de anos anteriores), sem correção' : 'valor informado por você', r.saldoFgts, 'info-row');
+    h += row('FGTS de 8% sobre as verbas da rescisão', 'saldo de salário, aviso indenizado e 13º. Férias indenizadas não entram', r.fgtsVerbas, 'info-row');
+    if(r.pctMulta > 0){
+      var pct = Math.round(r.pctMulta * 100);
+      h += row('Multa do FGTS (' + pct + '%)', pct + '% × (saldo ' + brl(r.saldoFgts) + ' + 8% do saldo de salário e do 13º ' + brl(r.fgtsVerbasMulta) + '). O aviso indenizado não entra na base da multa (TST, OJ 42 da SDI-1)', r.multa);
+    }
+    h += row('Total bruto estimado', r.pctMulta > 0 ? 'verbas ' + brl(r.totalVerbas) + ' + multa do FGTS ' + brl(r.multa) + ', sem o saldo do FGTS' : 'verbas da rescisão depois dos descontos informados', r.total, 'tot');
+    if(r.saqueFgts > 0) h += row('Referência: total + saque do FGTS', brl(r.total) + ' + ' + Math.round(r.pctSaque * 100) + '% de ' + brl(r.fgtsTotal), r2(r.total + r.saqueFgts), 'tot-alt');
+
+    $('r-tabela').innerHTML = h;
+    $('r-alertas').innerHTML = alertasHtml(r.alertas);
+    $('r-total').textContent = brl(r.total);
+    $('r-resumo').textContent = MOT[mot] + ' · ' + r.anosCompletos + ' ano(s) completo(s) de empresa' + (r.calculaDescontos ? ' · Líquido estimado das verbas, sem a multa do FGTS: ' + brl(r.liquido) : '');
+
+    var saque;
+    if(r.pctSaque === 0) saque = 'Nesse tipo de saída, em regra, não há saque imediato do FGTS nem multa.';
+    else if(r.bloqueado) saque = 'Como você aderiu ao saque-aniversário, em regra o saldo do FGTS fica bloqueado nessa saída' + (r.multa > 0 ? ' e só a multa, estimada em ' + brl(r.multa) + ', pode ser sacada.' : '.');
+    else saque = 'Em regra, você pode sacar ' + (r.pctSaque < 1 ? 'até 80% do' : 'o') + ' FGTS desse contrato, estimado em ' + brl(r.saqueFgts) + (r.multa > 0 ? ', além da multa de ' + brl(r.multa) + '.' : '.');
+    var seguro = ['sem_justa_causa','rescisao_indireta','antecipado_empresa'].indexOf(mot) > -1
+      ? ' Também pode haver direito ao <b>seguro-desemprego</b>, se você cumprir os requisitos.' : ' Em regra, não há seguro-desemprego.';
+    if(mot === 'rescisao_indireta') seguro += ' A rescisão indireta, em regra, precisa ser reconhecida pela Justiça ou aceita pela empresa.';
+    if(mot === 'antecipado_empresa') seguro += ' Se o contrato tiver cláusula que permite a saída antecipada dos dois lados, a regra pode ser a do aviso prévio (art. 481 da CLT).';
+    $('r-fgtsinfo').innerHTML = '<b>FGTS e seguro-desemprego:</b> ' + escHtml(saque) + seguro;
+
+    var limite = addMeses(r.fimEfetivo, 24), dl = fmtData(limite);
+    $('r-prazo').innerHTML = parseDataISO(hojeISO()) > limite
+      ? '<b>Atenção ao prazo:</b> o prazo de 2 anos para cobrar diferenças na Justiça terminou, em regra, em ' + dl + '. Há exceções, e ainda pode ser possível buscar o reconhecimento do tempo para a aposentadoria.'
+      : '<b>Prazo para cobrar diferenças:</b> em regra, até ' + dl + ' (2 anos depois do fim do contrato' + (r.diasPagos > 0 ? ', contando o aviso prévio' : '') + '). A ação alcança, em regra, os últimos 5 anos.';
+    definirMensagem('Olá, Dr. Gabriel! Usei a calculadora de rescisão do site.\\n'
+      + 'Motivo: ' + MOT[mot] + '\\nTempo de empresa: ' + r.anosCompletos + ' ano(s) completo(s)\\n'
+      + 'Total bruto estimado: ' + brl(r.total) + (r.multa > 0 ? ' (com multa do FGTS de ' + brl(r.multa) + ')' : '')
+      + '\\nGostaria de conferir o cálculo completo.');
   });
 
-  /* ===== 2 & 3. INSALUBRIDADE E PERICULOSIDADE ===== */
-  function renderAdicional(prefixo, titulo, r, memMensal, extraMsg, evento){
-    var h = '';
-    h += secRow('Cálculo mensal');
-    h += row(titulo + ' devido por mês', memMensal, r.mensal);
+  /* ===== 2 e 3. INSALUBRIDADE E PERICULOSIDADE ===== */
+  function renderAdicional(aba, titulo, r, memoria, msg){
+    var h = secRow('Cálculo mensal' + (r.faixas.length > 1 ? ' (mês mais recente)' : ''));
+    h += row(titulo + ' por mês', memoria, r.mensal);
     if(r.recebidoMensal > 0){
-      h += row('Valor mensal já recebido', 'informado no campo acima', r.recebidoMensal, 'neg', true);
-      h += row('Diferença devida por mês',
-        'máximo entre R$ 0,00 e (' + brl(r.mensal) + ' − ' + brl(r.recebidoMensal) + ')',
-        r.diferencaMensal, 'sub');
+      h += row('Valor que você já recebe', 'informado', r.recebidoMensal, 'neg', true);
+      h += row('Diferença por mês', brl(r.mensal) + ' − ' + brl(r.recebidoMensal) + ', nunca menor que zero', r.diferencaMensal, 'sub');
     }
-    h += secRow('Período e reflexos estimados (' + r.meses + ' mês(es))');
-    h += row('Total do adicional no período',
-      brl(r.diferencaMensal) + ' × ' + r.meses + ' mês(es)', r.periodo);
-    h += row('Reflexo estimado no 13º salário',
-      brl(r.diferencaMensal) + ' × ' + r.meses + '/12', r.reflexo13);
-    h += row('Reflexo estimado nas férias + 1/3',
-      brl(r.diferencaMensal) + ' × ' + r.meses + '/12 × 4/3', r.reflexoFerias);
-    h += row('FGTS estimado (8%)',
-      '8% × (adicional do período ' + brl(r.periodo) + ' + reflexo no 13º ' + brl(r.reflexo13) + ' = ' + brl(r.periodo + r.reflexo13) + ')',
-      r.fgts);
-    h += row('Total estimado do período (com reflexos e FGTS)',
-      brl(r.periodo) + ' + ' + brl(r.reflexo13) + ' + ' + brl(r.reflexoFerias) + ' + ' + brl(r.fgts),
-      r.total, 'tot');
-
-    $(prefixo + '-tabela').innerHTML = h;
-    $(prefixo + '-total').textContent = brl(r.mensal) + ' / mês';
-    var resumo = (r.recebidoMensal > 0 ? 'Diferença mensal: ' + brl(r.diferencaMensal) + ' · ' : '')
-      + 'Total estimado em ' + r.meses + ' mês(es) com reflexos e FGTS: ' + brl(r.total);
-    $(prefixo + '-resumo').textContent = resumo;
-    $(prefixo + '-wa').href = waLink(extraMsg);
-    $('res-' + prefixo).style.display = 'block';
-    $('res-' + prefixo).scrollIntoView({behavior:'smooth', block:'start'});
-    if(window.gtag){ try{ gtag('event', evento, {meses:r.meses}); }catch(e){} }
+    h += secRow('Período de ' + r.meses + ' mês(es) e reflexos');
+    r.faixas.forEach(function(f){ h += row(f.meses + ' mês(es)' + (r.faixas.length > 1 ? ' com base de ' + brl(f.base) : ''), f.meses + ' × ' + brl(f.diferenca), f.total); });
+    if(r.faixas.length > 1) h += row('Total do adicional no período', 'soma das linhas acima', r.periodo, 'sub');
+    h += row('Reflexo no 13º salário', brl(r.periodo) + ' ÷ 12', r.reflexo13);
+    h += row('Reflexo nas férias + 1/3', brl(r.periodo) + ' ÷ 12 × 4/3', r.reflexoFerias);
+    h += row('FGTS (8%)', '8% × (' + brl(r.periodo) + ' + ' + brl(r.reflexo13) + ')', r.fgts);
+    h += row('Total estimado do período', 'adicional + reflexos + FGTS', r.total, 'tot');
+    $(aba + '-tabela').innerHTML = h;
+    $(aba + '-alertas').innerHTML = alertasHtml(r.alertas);
+    $(aba + '-total').textContent = brl(r.mensal) + ' / mês';
+    $(aba + '-resumo').textContent = (r.recebidoMensal > 0 ? 'Diferença por mês: ' + brl(r.diferencaMensal) + ' · ' : '') + 'Total estimado em ' + r.meses + ' mês(es), com reflexos e FGTS: ' + brl(r.total);
+    definirMensagem(msg);
   }
-
-  $('btn-insalubridade').addEventListener('click', function(){
-    setErr('erro-insalubridade', '');
-    try {
-      var base = parseBRL($('i-base').value);
-      var grau = parseInt($('i-grau').value, 10);
-      var meses = parseIntOrZero('i-meses');
-      var recebido = parseBRLOrZero('i-recebido');
-      var r = calcInsalubridade({
-        base: isNaN(base) ? 0 : base,
-        grau: grau,
-        meses: meses,
-        recebidoMensal: recebido
-      });
-      var mem = r.grau + '% × ' + brl(r.base) + ' (base de cálculo informada)';
-      var msg = 'Olá, Dr. Gabriel! Usei a calculadora de insalubridade do site (grau ' + r.grau + '%, base ' + brl(r.base)
-        + ', ' + r.meses + ' meses). Valor mensal estimado: ' + brl(r.mensal)
-        + '. Total do período com reflexos: ' + brl(r.total) + '. Gostaria de analisar o meu caso.';
-      renderAdicional('insalubridade', 'Adicional de insalubridade', r, mem, msg, 'calculadora_insalubridade');
-    } catch(e){
-      setErr('erro-insalubridade', e.message);
-      $('res-insalubridade').style.display = 'none';
-    }
+  ligar('insalubridade', function(){
+    var r = calcInsalubridade({ base: num('i-base', 0), grau: $('i-grau').value, meses: num('i-meses', 0), fim: dataOuHoje('i-fim'), recebidoMensal: num('i-recebido', 0) });
+    renderAdicional('insalubridade', 'Adicional de insalubridade', r,
+      r.grau + '% × ' + brl(r.base) + (r.baseFixa ? ' (base informada por você)' : ' (salário mínimo da época)'),
+      'Olá, Dr. Gabriel! Usei a calculadora de insalubridade do site.\\nGrau: ' + r.grau + '%\\nPeríodo: ' + r.meses + ' mês(es)\\nValor mensal estimado: ' + brl(r.mensal)
+      + '\\nTotal estimado com reflexos: ' + brl(r.total) + '\\nGostaria de analisar o meu caso.');
   });
-
-  $('btn-periculosidade').addEventListener('click', function(){
-    setErr('erro-periculosidade', '');
-    try {
-      var salBase = parseBRL($('p-salario').value);
-      var meses = parseIntOrZero('p-meses');
-      var recebido = parseBRLOrZero('p-recebido');
-      var r = calcPericulosidade({
-        salarioBase: isNaN(salBase) ? 0 : salBase,
-        meses: meses,
-        recebidoMensal: recebido
-      });
-      var mem = '30% × ' + brl(r.salarioBase) + ' (salário base informado)';
-      var msg = 'Olá, Dr. Gabriel! Usei a calculadora de periculosidade do site (salário base ' + brl(r.salarioBase)
-        + ', ' + r.meses + ' meses). Valor mensal estimado: ' + brl(r.mensal)
-        + '. Total do período com reflexos: ' + brl(r.total) + '. Gostaria de analisar o meu caso.';
-      renderAdicional('periculosidade', 'Adicional de periculosidade', r, mem, msg, 'calculadora_periculosidade');
-    } catch(e){
-      setErr('erro-periculosidade', e.message);
-      $('res-periculosidade').style.display = 'none';
-    }
+  ligar('periculosidade', function(){
+    var hoje = parseDataISO(hojeISO());
+    var r = calcPericulosidade({ salarioBase: num('p-salario', 0), meses: num('p-meses', 0), recebidoMensal: num('p-recebido', 0),
+      grauInsalubridade: $('p-insal').value, salarioMinimo: salarioMinimoEm(hoje.getUTCFullYear(), hoje.getUTCMonth() + 1) });
+    renderAdicional('periculosidade', 'Adicional de periculosidade', r, '30% × ' + brl(r.base) + ' (salário base)',
+      'Olá, Dr. Gabriel! Usei a calculadora de periculosidade do site.\\nSalário base: ' + brl(r.base) + '\\nPeríodo: ' + r.meses + ' mês(es)\\nValor mensal estimado: ' + brl(r.mensal)
+      + '\\nTotal estimado com reflexos: ' + brl(r.total) + '\\nGostaria de analisar o meu caso.');
   });
 
   /* ===== 4. HORAS EXTRAS ===== */
-  $('btn-horas').addEventListener('click', function(){
-    setErr('erro-horas', '');
-    try {
-      var sal = parseBRL($('h-salario').value);
-      var jornada = parseDecOrZero('h-jornada');
-      var r = calcHorasExtras({
-        salario: isNaN(sal) ? 0 : sal,
-        jornadaMensal: jornada,
-        qtd50: parseDecOrZero('h-qtd50'),
-        pct50: parseDecOrZero('h-pct50'),
-        qtd100: parseDecOrZero('h-qtd100'),
-        pct100: parseDecOrZero('h-pct100'),
-        diasUteis: parseIntOrZero('h-uteis') || 25,
-        domingosFeriados: parseIntOrZero('h-domingos'),
-        meses: parseIntOrZero('h-meses') || 1
-      });
+  function ajustarDivisor(){ $('box-divisor').style.display = $('h-jornada').value === 'outro' ? '' : 'none'; }
+  $('h-jornada').addEventListener('change', ajustarDivisor);
+  ajustarDivisor();
+  ligar('horas', function(){
+    var r = calcHorasExtras({
+      salario: num('h-salario', 0), adicionais: num('h-adicionais', 0), jornada: $('h-jornada').value, divisor: num('h-divisor', 0),
+      qtd50: num('h-qtd50', 0), pct50: num('h-pct50', 50), qtd100: num('h-qtd100', 0), pct100: num('h-pct100', 100),
+      diasUteis: num('h-uteis', 25), domingosFeriados: num('h-domingos', 5), meses: num('h-meses', 0), fim: dataOuHoje('h-fim')
+    });
+    var h = '';
+    if(r.adicionais > 0) h += row('Base da hora (salário + adicionais fixos)', brl(r.salario) + ' + ' + brl(r.adicionais), r.baseHora, 'sub');
+    r.partes.forEach(function(p){
+      h += secRow(p.nome);
+      h += row('Valor da hora normal', brl(r.baseHora) + ' ÷ ' + fmtNum(p.divisor), p.valorHora, 'info-row');
+      if(r.qtd50 > 0) h += row('Horas extras com ' + fmtNum(r.pct50) + '% (por mês)', fmtNum(r.qtd50) + ' h × ' + brl(p.valorHora) + ' + ' + fmtNum(r.pct50) + '%', p.valor50);
+      if(r.qtd100 > 0) h += row('Horas em dia de folga com ' + fmtNum(r.pct100) + '% (por mês)', fmtNum(r.qtd100) + ' h × ' + brl(p.valorHora) + ' + ' + fmtNum(r.pct100) + '%', p.valor100);
+      h += row('Reflexo no descanso semanal (DSR)', p.novo ? '1/6 de ' + brl(p.subtotal) + ' (Portaria MTE 2.041/2026, art. 11, § 7º)' : brl(p.subtotal) + ' ÷ ' + fmtNum(r.uteis) + ' dias úteis × ' + fmtNum(r.domingos) + ' domingos e feriados', p.dsr);
+      h += row('Total por mês (extras + DSR)', '', p.totalMensal, 'sub');
+      h += row('Total nesta fase', brl(p.totalMensal) + ' × ' + fmtNum(p.meses) + ' mês(es)', p.total);
+    });
+    h += secRow('Período de ' + r.meses + ' mês(es) e reflexos');
+    h += row('Horas extras + DSR no período', '', r.periodo, 'sub');
+    h += row('Reflexo no 13º salário', brl(r.periodo) + ' ÷ 12', r.reflexo13);
+    h += row('Reflexo nas férias + 1/3', brl(r.periodo) + ' ÷ 12 × 4/3', r.reflexoFerias);
+    h += row('FGTS (8%)', '8% × (' + brl(r.periodo) + ' + ' + brl(r.reflexo13) + ')', r.fgts);
+    h += row('Total geral estimado', 'extras + DSR + reflexos + FGTS', r.total, 'tot');
+    $('horas-tabela').innerHTML = h;
+    var extra = r.partes.some(function(p){ return p.novo; })
+      ? ['Desde 16/12/2026, o DSR foi calculado em 1/6, como diz a Portaria MTE 2.041/2026, que trata os dois dias de descanso como um só para essa conta. Há quem defenda um reflexo maior, e o tema ainda pode mudar na Justiça.'] : [];
+    $('horas-alertas').innerHTML = alertasHtml(r.alertas.concat(extra));
+    $('horas-total').textContent = brl(r.mediaMensal) + ' / mês';
+    $('horas-resumo').textContent = (r.partes.length > 1 ? 'Média do período. ' : '') + 'Total em ' + r.meses + ' mês(es), com reflexos e FGTS: ' + brl(r.total);
+    definirMensagem('Olá, Dr. Gabriel! Usei a calculadora de horas extras do site.\\nSalário: ' + brl(r.salario) + '\\nHoras extras por mês: ' + fmtNum(r.qtd50 + r.qtd100)
+      + '\\nPeríodo: ' + r.meses + ' mês(es)\\nMédia mensal estimada com DSR: ' + brl(r.mediaMensal) + '\\nTotal estimado com reflexos: ' + brl(r.total) + '\\nGostaria de conferir o meu caso.');
+  });
 
-      var h = '';
-      h += secRow('Cálculo da hora e das horas extras mensais');
-      h += row('Valor da hora normal',
-        brl(r.salario) + ' ÷ ' + fmtNum(r.jornada, r.jornada % 1 ? 2 : 0) + 'h',
-        r.valorHora);
-
-      if(r.qtd50 > 0){
-        var fator50 = 1 + r.pct50 / 100;
-        h += row('Valor da hora extra (+' + fmtNum(r.pct50, r.pct50 % 1 ? 1 : 0) + '%)',
-          brl(r.valorHora) + ' × ' + fmtNum(fator50, 2),
-          r.valorHoraExtra50, 'info-row');
-        h += row('Horas extras com adicional de ' + fmtNum(r.pct50, r.pct50 % 1 ? 1 : 0) + '%',
-          fmtNum(r.qtd50, r.qtd50 % 1 ? 1 : 0) + 'h × ' + brl(r.valorHora) + ' × ' + fmtNum(fator50, 2),
-          r.valor50);
-      }
-
-      if(r.qtd100 > 0){
-        var fator100 = 1 + r.pct100 / 100;
-        h += row('Valor da hora em domingo/feriado (+' + fmtNum(r.pct100, r.pct100 % 1 ? 1 : 0) + '%)',
-          brl(r.valorHora) + ' × ' + fmtNum(fator100, 2),
-          r.valorHoraExtra100, 'info-row');
-        h += row('Horas em domingo/feriado (+' + fmtNum(r.pct100, r.pct100 % 1 ? 1 : 0) + '%)',
-          fmtNum(r.qtd100, r.qtd100 % 1 ? 1 : 0) + 'h × ' + brl(r.valorHora) + ' × ' + fmtNum(fator100, 2),
-          r.valor100);
-      }
-
-      if(r.qtd50 > 0 && r.qtd100 > 0){
-        h += row('Subtotal mensal das horas extras (sem DSR)',
-          brl(r.valor50) + ' + ' + brl(r.valor100),
-          r.subtotal, 'info-row');
-      }
-
-      h += row('DSR sobre as horas extras',
-        brl(r.subtotal) + ' ÷ ' + r.uteis + ' dias úteis × ' + r.domingos + ' domingo(s)/feriado(s)',
-        r.reflexoDsr);
-      h += row('Total mensal (horas extras + DSR)',
-        brl(r.subtotal) + ' + ' + brl(r.reflexoDsr),
-        r.totalMensal, 'sub');
-
-      h += secRow('Período e reflexos estimados (' + r.meses + ' mês(es))');
-      h += row('Total de horas extras + DSR no período',
-        brl(r.totalMensal) + ' × ' + r.meses + ' mês(es)',
-        r.totalPeriodo);
-      h += row('Reflexo estimado no 13º salário',
-        brl(r.totalMensal) + ' × ' + r.meses + '/12' + (r.meses !== 12 ? ' (média anual: ' + brl(r.reflexo13Anual) + ')' : ''),
-        r.reflexo13Periodo);
-      h += row('Reflexo estimado nas férias + 1/3',
-        brl(r.totalMensal) + ' × ' + r.meses + '/12 × 4/3' + (r.meses !== 12 ? ' (média anual: ' + brl(r.reflexoFeriasAnual) + ')' : ''),
-        r.reflexoFeriasPeriodo);
-      h += row('FGTS estimado (8%)',
-        '8% × (total do período ' + brl(r.totalPeriodo) + ' + reflexo no 13º ' + brl(r.reflexo13Periodo) + ' = ' + brl(r.totalPeriodo + r.reflexo13Periodo) + ')',
-        r.fgtsPeriodo);
-      h += row('Total geral estimado (período + reflexos + FGTS)',
-        brl(r.totalPeriodo) + ' + ' + brl(r.reflexo13Periodo) + ' + ' + brl(r.reflexoFeriasPeriodo) + ' + ' + brl(r.fgtsPeriodo),
-        r.totalGeral, 'tot');
-
-      $('horas-tabela').innerHTML = h;
-      $('horas-total').textContent = brl(r.totalMensal) + ' / mês';
-      $('horas-resumo').textContent = 'Total no período (' + r.meses + ' mês(es), extras + DSR): ' + brl(r.totalPeriodo)
-        + ' · Total geral com reflexos e FGTS: ' + brl(r.totalGeral);
-      var msg = 'Olá, Dr. Gabriel! Usei a calculadora de horas extras do site (salário ' + brl(r.salario)
-        + ', divisor ' + r.jornada + 'h, ' + r.meses + ' mês(es)). Estimativa mensal com DSR: ' + brl(r.totalMensal)
-        + '. Total geral com reflexos: ' + brl(r.totalGeral) + '. Gostaria de conferir o meu caso.';
-      $('horas-wa').href = waLink(msg);
-      $('res-horas').style.display = 'block';
-      $('res-horas').scrollIntoView({behavior:'smooth', block:'start'});
-      if(window.gtag){ try{ gtag('event','calculadora_horas_extras',{meses:r.meses}); }catch(e){} }
-    } catch(e){
-      setErr('erro-horas', e.message);
-      $('res-horas').style.display = 'none';
-    }
+  /* ===== Contagem: acesso e cliques no WhatsApp desta página ===== */
+  contar('calc_acesso', { aba: abaInicial || 'rescisao' });
+  document.addEventListener('click', function(e){
+    var a = e.target.closest ? e.target.closest('main a') : null;
+    if(!a || a.href.indexOf(WA) !== 0) return;
+    var ativa = document.querySelector('.calc-tab.is-active');
+    contar('calc_whatsapp', { aba: ativa ? ativa.getAttribute('data-tab') : '', local: a.getAttribute('data-local') || 'pagina' });
   });
 })();
 </script>`;
 }
 
+// Um campo por linha: rótulo em forma de pergunta, entrada e explicação curta.
+const campo = (id, rotulo, atributos, ajuda) => `<div class="f">
+            <label for="${id}">${rotulo}</label>
+            <input id="${id}" ${atributos}${ajuda ? ` aria-describedby="${id}-ajuda"` : ''}>${ajuda ? `
+            <small id="${id}-ajuda">${ajuda}</small>` : ''}
+          </div>`;
+
 export function paginaCalculadora({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }) {
   const url = `${SITE_URL}/${CALC_SLUG}/`;
   const titulo = 'Calculadora trabalhista grátis — Rescisão, Insalubridade, Periculosidade e Horas Extras';
-  const descricao = 'Calculadora trabalhista grátis: simule rescisão (com férias vencidas simples e em dobro), insalubridade, periculosidade e horas extras, item a item com memória de cálculo.';
+  const descricao = 'Calculadora trabalhista grátis: simule rescisão (com férias vencidas simples e em dobro), insalubridade, periculosidade e horas extras com a jornada de 42 horas, item a item com memória de cálculo.';
   const wa = (texto) => `${SITE.whatsapp}?text=${encodeURIComponent(texto)}`;
   const waGeral = wa('Olá, Dr. Gabriel! Vim pela calculadora trabalhista do site e gostaria de conferir o cálculo completo do meu caso.');
   const waTrct = wa('Olá, Dr. Gabriel! Vim pela calculadora trabalhista do site e gostaria de enviar meu termo de rescisão para conferir se os valores estão corretos.');
 
   const faq = [
-    ['A calculadora mostra o valor exato que tenho a receber?', 'Não. Ela faz uma estimativa bruta das principais verbas, com base nas informações preenchidas. Adicionais não lançados, convenção coletiva, descontos de INSS e IR, faltas, médias variáveis e documentos do contrato podem mudar bastante o resultado.'],
-    ['Qual o prazo para a empresa pagar a rescisão?', 'A empresa deve pagar as verbas e entregar os documentos em até 10 dias contados do fim do contrato. Se atrasar, deve pagar uma multa no valor de um salário do empregado (CLT, art. 477, §§ 6º e 8º).'],
+    ['A calculadora mostra o valor exato que tenho a receber?', 'Não. Ela faz uma estimativa das principais verbas, com base no que você preencheu. Adicionais não informados, convenção coletiva, faltas, médias e documentos do contrato podem mudar bastante o resultado.'],
+    ['Qual o prazo para a empresa pagar a rescisão?', 'A empresa deve pagar as verbas e entregar os documentos em até 10 dias contados do fim do contrato. Se atrasar, em regra deve pagar uma multa no valor de um salário do empregado (CLT, art. 477, §§ 6º e 8º).'],
     ['Qual a diferença entre férias vencidas simples e em dobro?', 'As férias simples são o período aquisitivo completo ainda não gozado dentro do prazo legal de concessão (12 meses seguintes). Já quando esse prazo passa sem que o empregado tire as férias, elas são pagas em dobro (art. 137 da CLT), com o terço constitucional calculado sobre o valor em dobro.'],
-    ['Quanto tempo tenho para reclamar diferenças na Justiça?', 'O prazo para entrar com ação trabalhista é de 2 anos depois do fim do contrato, cobrando valores dos últimos 5 anos (Constituição, art. 7º, XXIX).'],
+    ['Quanto tempo tenho para reclamar diferenças na Justiça?', 'Em regra, o prazo para entrar com ação trabalhista é de 2 anos depois do fim do contrato, cobrando valores dos últimos 5 anos (Constituição, art. 7º, XXIX).'],
     ['Posso receber insalubridade e periculosidade ao mesmo tempo?', 'Não. Pela CLT (art. 193, § 2º), os dois adicionais não se acumulam: se houver exposição às duas condições, o empregado deve optar pelo adicional mais vantajoso.'],
-    ['Os valores já têm desconto de INSS e Imposto de Renda?', 'Não. A calculadora mostra valores brutos. Algumas verbas têm desconto de INSS e, conforme o valor, de Imposto de Renda.'],
+    ['Os valores já têm desconto de INSS e Imposto de Renda?', 'O total principal é bruto. Na rescisão, para saídas a partir de 2026, a calculadora também mostra uma estimativa do valor líquido, com INSS e Imposto de Renda sobre o saldo de salário e o 13º. As outras abas mostram valores brutos.'],
+    ['O que mudou nas horas extras com a jornada de 42 horas?', 'Desde 16/12/2026, a jornada normal é de até 42 horas por semana, com dois dias de descanso, e passa para 40 horas em 16/12/2027 (EC 141/2026). O salário não pode diminuir. Por isso, na jornada comum, o valor da hora passou a ser o salário dividido por 210, e não mais por 220 (Decreto 13.173/2026). Horas feitas antes de 16/12/2026 continuam com a regra anterior.'],
+    ['A multa de 40% do FGTS incide sobre o aviso prévio indenizado?', 'Em regra, não. Para o Tribunal Superior do Trabalho, a multa é calculada sobre os depósitos do FGTS, sem contar o aviso prévio indenizado (Orientação Jurisprudencial 42 da SDI-1).'],
   ];
 
   const jsonld = [
@@ -826,7 +800,7 @@ ${topo('ferramentas')}
 
   <div class="layout">
     <div class="calc-notice" role="note">
-      <strong>Aviso importante:</strong> os valores calculados são uma <strong>estimativa</strong>, em valores brutos, sem desconto de INSS e Imposto de Renda. O resultado não é promessa de direito nem de valor a receber: cada caso depende de documentos, convenção coletiva e análise concreta. Conteúdo apenas informativo.
+      <strong>Aviso importante:</strong> os valores são uma <strong>estimativa</strong>. O resultado não é promessa de direito nem de valor a receber: cada caso depende de documentos, convenção coletiva e análise concreta. Conteúdo apenas informativo.
     </div>
 
     <div class="calc-tabs" role="tablist" aria-label="Módulos da calculadora trabalhista">
@@ -840,91 +814,74 @@ ${topo('ferramentas')}
       <!-- ABA 1: RESCISÃO -->
       <div id="panel-rescisao" class="calc-panel is-active" role="tabpanel">
         <h2>Rescisão trabalhista</h2>
-        <p class="sub">Leva menos de 1 minuto. Os dados ficam só no seu celular ou computador: nada é enviado ou guardado.</p>
+        <p class="sub">Leva cerca de 2 minutos. Só os quatro primeiros campos são obrigatórios: o que não souber, deixe em branco.</p>
         <div class="grid">
+          ${campo('r-salario', 'Qual era o seu último salário bruto? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 3.000,00"', 'É o salário antes dos descontos, como aparece no contracheque.')}
+          ${campo('r-admissao', 'Quando você entrou na empresa?', 'type="date"')}
+          ${campo('r-desligamento', 'Qual foi o último dia de trabalho?', 'type="date"', 'Se você trabalhou o aviso, use o último dia do aviso trabalhado.')}
           <div class="f">
-            <label for="r-salario">Último salário bruto (R$)</label>
-            <input id="r-salario" inputmode="decimal" placeholder="Ex.: 3.000,00">
-            <small>O valor do salário na carteira, antes dos descontos.</small>
-          </div>
-          <div class="f">
-            <label for="r-media">Média mensal de valores variáveis (R$)</label>
-            <input id="r-media" inputmode="decimal" value="0" placeholder="Ex.: 400,00">
-            <small>Comissões, horas extras habituais e outros valores variáveis. Soma à base do aviso prévio, do 13º e das férias.</small>
-          </div>
-          <div class="f">
-            <label for="r-admissao">Data de admissão</label>
-            <input id="r-admissao" type="date">
-          </div>
-          <div class="f">
-            <label for="r-desligamento">Último dia de trabalho</label>
-            <input id="r-desligamento" type="date">
-          </div>
-          <div class="f full">
             <label for="r-motivo">Como o contrato terminou?</label>
             <select id="r-motivo">
               <option value="sem_justa_causa">Fui dispensado sem justa causa</option>
               <option value="pedido_demissao">Pedi demissão</option>
-              <option value="acordo">Saí por acordo com a empresa (art. 484-A da CLT)</option>
+              <option value="acordo">Saí por acordo com a empresa</option>
               <option value="justa_causa">Fui dispensado por justa causa</option>
+              <option value="fim_prazo">Acabou o prazo do contrato (experiência ou prazo determinado)</option>
+              <option value="antecipado_empresa">A empresa encerrou o contrato de experiência antes do prazo</option>
+              <option value="rescisao_indireta">Saí por falta grave da empresa (rescisão indireta)</option>
             </select>
           </div>
-          <div class="f full" id="box-aviso">
-            <label for="r-aviso">Aviso prévio</label>
+          <div class="f" id="box-aviso">
+            <label for="r-aviso">O que aconteceu com o aviso prévio?</label>
             <select id="r-aviso"></select>
           </div>
+          <div id="box-fim-previsto" style="display:none">
+          ${campo('r-fim-previsto', 'Quando o contrato deveria terminar?', 'type="date"', 'A data final escrita no contrato de experiência ou a prazo.')}
+          </div>
+          ${campo('r-media', 'Quanto você recebia, em média, de valores variáveis por mês? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 400,00"', 'Opcional. Some comissões, horas extras frequentes, adicional noturno, insalubridade ou periculosidade. Entra no aviso, no 13º e nas férias.')}
+          <p class="info" id="r-ferias-dica" style="display:none;margin:0"></p>
+          ${campo('r-ferias-simples', 'Férias vencidas ainda no prazo: quantos períodos?', 'inputmode="numeric" autocomplete="off" placeholder="0"', 'Você completou 1 ano de trabalho, não tirou as férias e a empresa ainda estava no prazo de 12 meses para conceder.')}
+          ${campo('r-ferias-dobro', 'Férias vencidas fora do prazo: quantos períodos?', 'inputmode="numeric" autocomplete="off" placeholder="0"', 'O prazo de 12 meses para a empresa conceder as férias já tinha passado. Em regra, são pagas em dobro (art. 137 da CLT).')}
+          ${campo('r-adiant13', 'Quanto você já recebeu de 13º neste ano? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 1.500,00"', 'Conte a 1ª parcela e também a 2ª, se já recebeu. Use o valor do ano da saída.')}
+          ${campo('r-fgts', 'Qual é o valor do FGTS para fins rescisórios? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 10.000,00"', 'Opcional. Aparece no extrato do app FGTS e soma o que você já sacou durante o contrato. Em branco, a calculadora estima.')}
           <div class="f">
-            <label for="r-ferias-simples">Férias vencidas simples (períodos)</label>
-            <input id="r-ferias-simples" type="number" min="0" step="1" value="0" inputmode="numeric">
-            <small>Período completo não gozado, ainda dentro do prazo legal de concessão.</small>
+            <label for="r-saque-aniversario">Você aderiu ao saque-aniversário do FGTS?</label>
+            <select id="r-saque-aniversario">
+              <option value="nao">Não ou não sei</option>
+              <option value="sim">Sim</option>
+            </select>
           </div>
-          <div class="f">
-            <label for="r-ferias-dobro">Férias vencidas em dobro (períodos)</label>
-            <input id="r-ferias-dobro" type="number" min="0" step="1" value="0" inputmode="numeric">
-            <small>Período com prazo de concessão vencido sem gozo (art. 137 da CLT): pago em dobro, com terço sobre o dobro.</small>
-          </div>
-          <div class="f">
-            <label for="r-fgts">Saldo do FGTS (R$, opcional)</label>
-            <input id="r-fgts" inputmode="decimal" placeholder="Se souber, ex.: 10.000,00">
-            <small>Está no app do FGTS. Se deixar em branco, a calculadora estima.</small>
-          </div>
-          <div class="f">
-            <label for="r-adiant13">Adiantamento de 13º já recebido (R$)</label>
-            <input id="r-adiant13" inputmode="decimal" value="0" placeholder="Ex.: 0,00">
-            <small>Se a empresa já pagou a 1ª parcela do 13º no ano.</small>
-          </div>
-          <div class="f full">
-            <label for="r-descontos">Outros descontos (R$)</label>
-            <input id="r-descontos" inputmode="decimal" value="0" placeholder="Ex.: 0,00">
-            <small>Vale-transporte, adiantamento salarial ou outros descontos rescisórios comprovados.</small>
-          </div>
+          ${campo('r-descontos', 'Há outros descontos na rescisão? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 200,00"', 'Opcional. Vale-transporte, adiantamento de salário ou outro desconto comprovado. Não inclua INSS e Imposto de Renda.')}
         </div>
         <button class="go" id="btn-rescisao" type="button">Calcular minha rescisão</button>
         <p class="err" id="erro-rescisao" role="alert"></p>
 
-        <div id="res-rescisao" class="calc-res" aria-live="polite">
-          <div class="res-head">
-            <span>Estimativa da sua rescisão</span>
+        <div id="res-rescisao" class="calc-res">
+          <div class="res-head" aria-live="polite">
+            <span>Total bruto estimado</span>
             <strong id="r-total">R$ 0,00</strong>
             <p id="r-resumo"></p>
           </div>
-          <h3 class="res-title">Resultado discriminado e memória de cálculo</h3>
+          <div class="mod-cta"><a class="btn wa-res" data-local="rescisao_topo" href="${esc(waGeral)}" target="_blank" rel="noopener">Falar com o especialista</a></div>
+          <div id="r-alertas"></div>
+          <h3 class="res-title">Resultado item a item e memória de cálculo</h3>
           <table class="tab"><tbody id="r-tabela"></tbody></table>
           <p class="info" id="r-fgtsinfo"></p>
           <p class="info" id="r-prazo"></p>
-          <p class="info">Valores <b>brutos e aproximados</b>, sem descontos de INSS e Imposto de Renda. O depósito de 8% sobre as verbas rescisórias compõe o FGTS e serve de base junto ao saldo anterior para o cálculo da multa rescisória.</p>
+          <p class="info">Os valores são <b>aproximados</b>. A multa do FGTS é depositada na conta do FGTS, e não paga junto com as outras verbas. Os descontos de INSS e Imposto de Renda são estimados e podem mudar conforme dependentes, outras rendas e a folha da empresa.</p>
           <button type="button" class="btn-print" onclick="window.print()">Imprimir / salvar resultado</button>
           <div class="miss">
             <h3>O que esta simulação não considera</h3>
             <ul>
-              <li>horas extras, insalubridade ou periculosidade não lançados (use as outras abas para estimar);</li>
+              <li>horas extras, insalubridade ou periculosidade que não foram pagas (use as outras abas para estimar);</li>
               <li>FGTS que a empresa deixou de depositar ao longo do contrato;</li>
               <li>período trabalhado sem carteira assinada;</li>
+              <li>faltas sem justificativa e afastamentos, que podem reduzir férias e 13º;</li>
               <li>multa por atraso no pagamento da rescisão (art. 477 da CLT) e estabilidades (gestante, acidente de trabalho);</li>
-              <li>descontos de INSS, Imposto de Renda e benefícios específicos de convenção coletiva.</li>
+              <li>regras próprias do empregado doméstico e de convenção coletiva.</li>
             </ul>
-            <p style="font-size:14.5px;margin:0 0 14px">Se algum desses pontos acontece no seu caso, o valor real pode ser bem diferente. O especialista <b>Dr. Gabriel Costa</b> faz o cálculo completo e explica cada verba para você.</p>
-            <a class="btn wa-res" href="${esc(waGeral)}" target="_blank" rel="noopener">Quero o cálculo completo</a>
+            <p style="font-size:15px;margin:0 0 14px">Se algum desses pontos acontece no seu caso, o valor pode ser bem diferente. O especialista <b>Dr. Gabriel Costa</b> pode conferir o cálculo completo e explicar cada verba.</p>
+            <a class="btn wa-res" data-local="rescisao_fim" href="${esc(waGeral)}" target="_blank" rel="noopener">Falar com o especialista</a>
             <p class="hint">A mensagem já vai com o resumo da sua simulação.</p>
           </div>
         </div>
@@ -933,166 +890,140 @@ ${topo('ferramentas')}
       <!-- ABA 2: INSALUBRIDADE -->
       <div id="panel-insalubridade" class="calc-panel" role="tabpanel" hidden>
         <h2>Adicional de insalubridade</h2>
-        <p class="sub">Graus de 10%, 20% e 40%, com cálculo da diferença mensal e reflexos estimados discriminados.</p>
+        <p class="sub">Para quem trabalha exposto a agentes que fazem mal à saúde, como ruído alto, produtos químicos ou lixo.</p>
         <div class="calc-notice calc-notice-inline" role="note">
-          <strong>Base de cálculo:</strong> pela lei, o adicional de insalubridade é calculado sobre o salário mínimo, e não sobre o salário base do empregado (art. 192 da CLT). É diferente da periculosidade, que é de 30% sobre o salário base (art. 193, § 1º, da CLT). A convenção ou o acordo coletivo da categoria pode estabelecer critério diferente e mais favorável, como o piso da categoria ou o próprio salário base: se for o seu caso, altere o campo da base de cálculo para o valor previsto na norma coletiva.
+          <strong>Base de cálculo:</strong> em regra, é o salário mínimo, e não o seu salário (art. 192 da CLT). A convenção coletiva ou a lei da categoria pode prever outra base, como o piso. Se for o seu caso, preencha o último campo.
         </div>
         <div class="grid">
           <div class="f">
-            <label for="i-grau">Grau de insalubridade</label>
+            <label for="i-grau">Qual é o grau de insalubridade?</label>
             <select id="i-grau">
-              <option value="10">Mínimo — 10%</option>
-              <option value="20" selected>Médio — 20%</option>
-              <option value="40">Máximo — 40%</option>
+              <option value="10">Mínimo: 10%</option>
+              <option value="20" selected>Médio: 20%</option>
+              <option value="40">Máximo: 40%</option>
             </select>
+            <small>Se não souber, use o médio só para ter uma ideia. Quem define o grau é a perícia.</small>
           </div>
-          <div class="f">
-            <label for="i-base">Base de cálculo (R$)</label>
-            <input id="i-base" inputmode="decimal" value="1.621,00">
-            <small>Padrão legal: salário mínimo de 2026, R$ 1.621,00 (Decreto nº 12.797/2025). Altere se a norma coletiva previr outra base.</small>
-          </div>
-          <div class="f">
-            <label for="i-meses">Meses de exposição no período</label>
-            <input id="i-meses" type="number" min="1" step="1" value="12" inputmode="numeric">
-          </div>
-          <div class="f">
-            <label for="i-recebido">Valor já recebido por mês (R$)</label>
-            <input id="i-recebido" inputmode="decimal" value="0" placeholder="Ex.: 0,00">
-            <small>Se já recebo algum valor a título de insalubridade, a calculadora mostra a diferença devida.</small>
-          </div>
+          ${campo('i-meses', 'Quantos meses você trabalhou nessa condição?', 'inputmode="numeric" autocomplete="off" value="12"', 'Não conte os meses de férias: eles entram nos reflexos.')}
+          ${campo('i-fim', 'Até quando você trabalhou assim?', 'type="date"', 'Em branco, vale até hoje. A data serve para usar o salário mínimo de cada época.')}
+          ${campo('i-recebido', 'Quanto você já recebe desse adicional por mês? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="0,00"', 'Se a empresa já paga uma parte, a calculadora mostra só a diferença.')}
+          ${campo('i-base', 'A sua categoria tem outra base de cálculo? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="Em branco: salário mínimo"', 'Só preencha se houver previsão em convenção coletiva ou lei. O salário mínimo é de R$ 1.621,00 em 2026 e de R$ 1.743,00 a partir de 01/01/2027.')}
         </div>
         <button class="go" id="btn-insalubridade" type="button">Calcular insalubridade</button>
         <p class="err" id="erro-insalubridade" role="alert"></p>
 
-        <div id="res-insalubridade" class="calc-res" aria-live="polite">
-          <div class="res-head">
+        <div id="res-insalubridade" class="calc-res">
+          <div class="res-head" aria-live="polite">
             <span>Adicional de insalubridade estimado</span>
             <strong id="insalubridade-total">R$ 0,00 / mês</strong>
             <p id="insalubridade-resumo"></p>
           </div>
-          <h3 class="res-title">Resultado discriminado e memória de cálculo</h3>
+          <div class="mod-cta"><a class="btn wa-res" data-local="insalubridade_topo" href="${esc(waGeral)}" target="_blank" rel="noopener">Falar com o especialista</a></div>
+          <div id="insalubridade-alertas"></div>
+          <h3 class="res-title">Resultado item a item e memória de cálculo</h3>
           <table class="tab"><tbody id="insalubridade-tabela"></tbody></table>
-          <p class="calc-res-obs">Reflexos estimados proporcionais aos meses informados. O direito ao adicional e o respectivo grau dependem de análise técnica/perícia e das Normas Regulamentadoras (NR-15).</p>
-          <div class="mod-cta">
-            <a class="btn" id="insalubridade-wa" href="${esc(waGeral)}" target="_blank" rel="noopener">Quero analisar meu caso no WhatsApp</a>
-            <button type="button" class="btn-print" onclick="window.print()">Imprimir / salvar</button>
-          </div>
+          <p class="calc-res-obs">Valores brutos. O direito ao adicional e o grau dependem de perícia e da NR-15. Na dispensa sem justa causa, pode haver ainda reflexo no aviso prévio e na multa do FGTS, que não estão nesta conta.</p>
+          <button type="button" class="btn-print" onclick="window.print()">Imprimir / salvar</button>
         </div>
       </div>
 
       <!-- ABA 3: PERICULOSIDADE -->
       <div id="panel-periculosidade" class="calc-panel" role="tabpanel" hidden>
         <h2>Adicional de periculosidade</h2>
-        <p class="sub">30% sobre o salário base, sem gratificações, prêmios ou participação nos lucros (art. 193, § 1º, da CLT e NR-16), com reflexos estimados.</p>
+        <p class="sub">Para quem trabalha com risco de vida, como inflamáveis, explosivos, eletricidade, segurança patrimonial ou motocicleta, conforme a NR-16. São 30% do salário base (art. 193, § 1º, da CLT).</p>
         <div class="calc-notice calc-notice-inline" role="note">
-          <strong>Atenção:</strong> insalubridade e periculosidade <strong>não se acumulam</strong>. Havendo direito aos dois adicionais, o empregado deve optar pelo mais vantajoso (art. 193, § 2º, da CLT).
+          <strong>Atenção:</strong> insalubridade e periculosidade <strong>não se somam</strong>. Quem tem direito às duas escolhe a mais vantajosa (art. 193, § 2º, da CLT).
         </div>
         <div class="grid">
-          <div class="f full">
-            <label for="p-salario">Salário base mensal (R$)</label>
-            <input id="p-salario" inputmode="decimal" placeholder="Ex.: 2.500,00">
-            <small>Salário contratual sem gratificações, prêmios ou participação nos lucros.</small>
-          </div>
+          ${campo('p-salario', 'Qual é o seu salário base? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 2.500,00"', 'O salário do contrato, sem gratificações, prêmios ou participação nos lucros.')}
+          ${campo('p-meses', 'Quantos meses você trabalhou nessa condição?', 'inputmode="numeric" autocomplete="off" value="12"', 'Não conte os meses de férias: eles entram nos reflexos.')}
           <div class="f">
-            <label for="p-meses">Meses de exposição no período</label>
-            <input id="p-meses" type="number" min="1" step="1" value="12" inputmode="numeric">
+            <label for="p-insal">Você também trabalha em condição insalubre?</label>
+            <select id="p-insal">
+              <option value="0">Não ou não sei</option>
+              <option value="10">Sim, grau mínimo (10%)</option>
+              <option value="20">Sim, grau médio (20%)</option>
+              <option value="40">Sim, grau máximo (40%)</option>
+            </select>
+            <small>Serve para comparar qual dos dois adicionais é maior.</small>
           </div>
-          <div class="f">
-            <label for="p-recebido">Valor já recebido por mês (R$)</label>
-            <input id="p-recebido" inputmode="decimal" value="0" placeholder="Ex.: 0,00">
-            <small>Se já recebo algum valor a título de periculosidade, a calculadora mostra a diferença devida.</small>
-          </div>
+          ${campo('p-recebido', 'Quanto você já recebe por mês de periculosidade ou insalubridade? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="0,00"', 'Como os dois não se somam, o que você já recebe é descontado da conta.')}
         </div>
         <button class="go" id="btn-periculosidade" type="button">Calcular periculosidade</button>
         <p class="err" id="erro-periculosidade" role="alert"></p>
 
-        <div id="res-periculosidade" class="calc-res" aria-live="polite">
-          <div class="res-head">
+        <div id="res-periculosidade" class="calc-res">
+          <div class="res-head" aria-live="polite">
             <span>Adicional de periculosidade estimado</span>
             <strong id="periculosidade-total">R$ 0,00 / mês</strong>
             <p id="periculosidade-resumo"></p>
           </div>
-          <h3 class="res-title">Resultado discriminado e memória de cálculo</h3>
+          <div class="mod-cta"><a class="btn wa-res" data-local="periculosidade_topo" href="${esc(waGeral)}" target="_blank" rel="noopener">Falar com o especialista</a></div>
+          <div id="periculosidade-alertas"></div>
+          <h3 class="res-title">Resultado item a item e memória de cálculo</h3>
           <table class="tab"><tbody id="periculosidade-tabela"></tbody></table>
-          <p class="calc-res-obs">Reflexos estimados proporcionais aos meses informados. O enquadramento de periculosidade depende das atividades exercidas, de laudo/perícia e das normas regulamentadoras (NR-16).</p>
-          <div class="mod-cta">
-            <a class="btn" id="periculosidade-wa" href="${esc(waGeral)}" target="_blank" rel="noopener">Quero analisar meu caso no WhatsApp</a>
-            <button type="button" class="btn-print" onclick="window.print()">Imprimir / salvar</button>
-          </div>
+          <p class="calc-res-obs">Valores brutos, com o mesmo salário em todos os meses. O direito depende da atividade, de perícia e da NR-16. Na dispensa sem justa causa, pode haver ainda reflexo no aviso prévio e na multa do FGTS, que não estão nesta conta.</p>
+          <button type="button" class="btn-print" onclick="window.print()">Imprimir / salvar</button>
         </div>
       </div>
 
       <!-- ABA 4: HORAS EXTRAS -->
       <div id="panel-horas" class="calc-panel" role="tabpanel" hidden>
         <h2>Horas extras</h2>
-        <p class="sub">Valor da hora normal e da hora extra, DSR sobre as horas extras e reflexos estimados em 13º, férias + 1/3 e FGTS.</p>
+        <p class="sub">Calcula a hora extra, o reflexo no descanso semanal (DSR), no 13º, nas férias e no FGTS.</p>
+        <div class="calc-notice calc-notice-inline" role="note">
+          <strong>Jornada nova:</strong> desde 16/12/2026, o limite é de 42 horas por semana, com duas folgas. Em 16/12/2027, passa para 40 horas (EC 141/2026). A calculadora separa as horas de cada fase. Na transição, a jornada de até 8h24 por dia, em 5 dias, pode ser válida sem hora extra pelos 24 minutos, conforme decisão do STF de 15/12/2026.
+        </div>
         <div class="grid">
+          ${campo('h-salario', 'Qual é o seu salário mensal? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 2.200,00"')}
+          ${campo('h-adicionais', 'Você recebe adicionais fixos todo mês? (R$)', 'inputmode="decimal" autocomplete="off" placeholder="0,00"', 'Opcional. Insalubridade, periculosidade ou gratificação fixa entram no valor da hora (Súmula 264 do TST).')}
           <div class="f">
-            <label for="h-salario">Salário mensal (R$)</label>
-            <input id="h-salario" inputmode="decimal" placeholder="Ex.: 2.200,00">
+            <label for="h-jornada">Qual é a sua jornada normal?</label>
+            <select id="h-jornada">
+              <option value="auto">A jornada comum da lei (44, 42 ou 40 horas por semana)</option>
+              <option value="200">Já era de 40 horas por semana (divisor 200)</option>
+              <option value="180">36 horas por semana ou bancário de 6 horas (divisor 180)</option>
+              <option value="150">30 horas por semana (divisor 150)</option>
+              <option value="outro">Outra: quero informar o divisor</option>
+            </select>
+            <small>Na jornada comum, o valor da hora usa 220 até 15/12/2026, 210 até 15/12/2027 e 200 depois.</small>
           </div>
-          <div class="f">
-            <label for="h-jornada">Jornada / divisor mensal (horas)</label>
-            <input id="h-jornada" inputmode="decimal" value="220">
-            <small>220h é o padrão para 44h semanais (210h para 42h; 200h para 40h; bancários e professores têm divisor próprio).</small>
+          <div id="box-divisor" style="display:none">
+          ${campo('h-divisor', 'Qual é o divisor? (horas do mês)', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 180"', 'É o total de horas do mês, e não da semana. Costuma vir na convenção coletiva.')}
           </div>
-          <div class="f">
-            <label for="h-qtd50">Horas extras por mês</label>
-            <input id="h-qtd50" inputmode="decimal" value="0" placeholder="Ex.: 20">
-            <small>Quantidade média mensal de horas extras em dias comuns.</small>
-          </div>
-          <div class="f">
-            <label for="h-pct50">Adicional das horas extras (%)</label>
-            <input id="h-pct50" inputmode="decimal" value="50">
-            <small>Mínimo constitucional de 50%; convenção coletiva pode prever percentual maior.</small>
-          </div>
-          <div class="f">
-            <label for="h-qtd100">Horas em domingo/feriado por mês</label>
-            <input id="h-qtd100" inputmode="decimal" value="0" placeholder="Ex.: 0">
-            <small>Opcional. Horas extras em domingos e feriados não compensados.</small>
-          </div>
-          <div class="f">
-            <label for="h-pct100">Adicional de domingo/feriado (%)</label>
-            <input id="h-pct100" inputmode="decimal" value="100">
-          </div>
-          <div class="f">
-            <label for="h-uteis">Dias úteis no mês</label>
-            <input id="h-uteis" type="number" min="1" step="1" value="25" inputmode="numeric">
-          </div>
-          <div class="f">
-            <label for="h-domingos">Domingos e feriados no mês</label>
-            <input id="h-domingos" type="number" min="0" step="1" value="5" inputmode="numeric">
-          </div>
-          <div class="f full">
-            <label for="h-meses">Meses no período</label>
-            <input id="h-meses" type="number" min="1" step="1" value="6" inputmode="numeric">
-          </div>
+          ${campo('h-qtd50', 'Quantas horas extras você faz por mês em dias comuns?', 'inputmode="decimal" autocomplete="off" placeholder="Ex.: 20"', 'A média do mês. Use vírgula para meia hora: 20,5.')}
+          ${campo('h-pct50', 'Qual é o adicional dessas horas? (%)', 'inputmode="decimal" autocomplete="off" value="50"', 'O mínimo é 50%. A convenção coletiva pode prever mais.')}
+          ${campo('h-qtd100', 'Quantas horas por mês em domingo, feriado ou outra folga?', 'inputmode="decimal" autocomplete="off" placeholder="0"', 'Só as horas sem folga compensatória.')}
+          ${campo('h-pct100', 'Qual é o adicional dessas horas? (%)', 'inputmode="decimal" autocomplete="off" value="100"', 'O mais comum é 100% (pagamento em dobro).')}
+          ${campo('h-meses', 'Quantos meses você fez horas extras?', 'inputmode="numeric" autocomplete="off" value="6"', 'Não conte os meses de férias: eles entram nos reflexos.')}
+          ${campo('h-fim', 'Até quando você fez essas horas extras?', 'type="date"', 'Em branco, vale até hoje.')}
+          ${campo('h-uteis', 'Quantos dias úteis tinha o mês?', 'inputmode="numeric" autocomplete="off" value="25"', 'Usado só para horas feitas até 15/12/2026. Na dúvida, deixe 25.')}
+          ${campo('h-domingos', 'Quantos domingos e feriados tinha o mês?', 'inputmode="numeric" autocomplete="off" value="5"', 'Usado só para horas feitas até 15/12/2026. Na dúvida, deixe 5.')}
         </div>
         <button class="go" id="btn-horas" type="button">Calcular horas extras</button>
         <p class="err" id="erro-horas" role="alert"></p>
 
-        <div id="res-horas" class="calc-res" aria-live="polite">
-          <div class="res-head">
+        <div id="res-horas" class="calc-res">
+          <div class="res-head" aria-live="polite">
             <span>Horas extras com DSR (por mês)</span>
             <strong id="horas-total">R$ 0,00 / mês</strong>
             <p id="horas-resumo"></p>
           </div>
-          <h3 class="res-title">Resultado discriminado e memória de cálculo</h3>
+          <div class="mod-cta"><a class="btn wa-res" data-local="horas_topo" href="${esc(waGeral)}" target="_blank" rel="noopener">Falar com o especialista</a></div>
+          <div id="horas-alertas"></div>
+          <h3 class="res-title">Resultado item a item e memória de cálculo</h3>
           <table class="tab"><tbody id="horas-tabela"></tbody></table>
-          <p class="calc-res-obs">Estimativa em valores brutos, sem adicional noturno, intervalo intrajornada nem regras específicas de convenção coletiva.</p>
-          <div class="mod-cta">
-            <a class="btn" id="horas-wa" href="${esc(waGeral)}" target="_blank" rel="noopener">Quero analisar meu caso no WhatsApp</a>
-            <button type="button" class="btn-print" onclick="window.print()">Imprimir / salvar</button>
-          </div>
+          <p class="calc-res-obs">Valores brutos, com o mesmo salário em todos os meses. Não inclui adicional noturno, intervalo não concedido, banco de horas, aviso prévio, multa do FGTS nem regras de convenção coletiva.</p>
+          <button type="button" class="btn-print" onclick="window.print()">Imprimir / salvar</button>
         </div>
       </div>
     </section>
 
     <div class="content">
       <h2 id="rescisao-paga">Já recebeu a rescisão? Confira se está certa</h2>
-      <p>Muitos trabalhadores assinam o termo de rescisão (TRCT) sem saber se os valores estão corretos. Erros no aviso prévio, nas férias vencidas simples ou em dobro, nas médias de variáveis, nas horas extras e no FGTS são comuns. Assinar o termo não impede de cobrar diferenças depois, dentro do prazo de 2 anos.</p>
+      <p>Podem existir erros no aviso prévio, nas férias vencidas, nas médias de valores variáveis, nas horas extras e no FGTS. Em regra, assinar o termo de rescisão (TRCT) não impede de cobrar diferenças depois, dentro do prazo de 2 anos.</p>
       <p>Se quiser, envie o seu termo de rescisão e os contracheques para uma análise com o especialista.</p>
-      <p><a class="btn" href="${esc(waTrct)}" target="_blank" rel="noopener">Enviar minha rescisão para análise</a></p>
+      <p><a class="btn" data-local="termo_rescisao" href="${esc(waTrct)}" target="_blank" rel="noopener">Enviar minha rescisão para análise</a></p>
 
       <h2 id="por-motivo">O que muda conforme o motivo da saída</h2>
       <div class="tbl"><table>
@@ -1108,7 +1039,8 @@ ${topo('ferramentas')}
           <tr><td>Seguro-desemprego</td><td>Se cumprir os requisitos</td><td>Não</td><td>Não</td><td>Não</td></tr>
         </tbody>
       </table></div>
-      <p>No pedido de demissão, o 13º proporcional e as férias proporcionais são devidos mesmo com menos de 1 ano de empresa (Súmulas 157 e 261 do TST). Na justa causa, as férias proporcionais não são devidas (Súmula 171 do TST). No acordo, o aviso prévio indenizado e a multa do FGTS são pagos pela metade, as demais verbas são pagas por inteiro, o saque do FGTS fica limitado a 80% e não há seguro-desemprego (CLT, art. 484-A). A multa rescisória do FGTS incide sobre o saldo anterior somado ao depósito de 8% sobre as verbas rescisórias salariais (saldo, aviso e 13º).</p>
+      <p>No pedido de demissão, o 13º proporcional e as férias proporcionais são devidos mesmo com menos de 1 ano de empresa (Súmulas 157 e 261 do TST). Na justa causa, as férias proporcionais não são devidas (Súmula 171 do TST). No acordo, o aviso prévio indenizado e a multa do FGTS são pagos pela metade, as demais verbas são pagas por inteiro, o saque do FGTS fica limitado a 80% e não há seguro-desemprego (CLT, art. 484-A). A multa do FGTS incide sobre os depósitos do contrato, inclusive os 8% do saldo de salário e do 13º, mas não sobre o aviso prévio indenizado (OJ 42 da SDI-1 do TST).</p>
+      <p>Quem aderiu ao saque-aniversário, em regra, não pode sacar o saldo do FGTS na dispensa, só a multa. No fim do contrato de experiência, em regra não há aviso prévio nem multa do FGTS. Se a empresa encerrar esse contrato antes do prazo, pode dever metade dos dias que faltavam (CLT, art. 479) e a multa de 40%. Na rescisão indireta, reconhecida a falta grave da empresa, as verbas são, em regra, as mesmas da dispensa sem justa causa.</p>
 
       <h2 id="duvidas">Perguntas frequentes</h2>
       ${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('\n      ')}
@@ -1117,12 +1049,14 @@ ${topo('ferramentas')}
       <hr>
       <h3>Fontes</h3>
       <ul>
-        <li>Consolidação das Leis do Trabalho, arts. 59, 137, 146, 147, 192, 193, 477, 484-A e 487 — <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm" target="_blank" rel="noopener">texto no Planalto</a>.</li>
+        <li>Consolidação das Leis do Trabalho, arts. 59, 137, 146, 147, 192, 193, 477, 479, 483, 484-A e 487 — <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm" target="_blank" rel="noopener">texto no Planalto</a>.</li>
         <li>Lei nº 12.506/2011 (aviso prévio proporcional) — <a href="https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm" target="_blank" rel="noopener">texto no Planalto</a>.</li>
         <li>Lei nº 4.090/1962 (13º salário), Lei nº 605/1949 (DSR) e Lei nº 8.036/1990, art. 18, § 1º (multa do FGTS).</li>
-        <li>Decreto nº 12.797/2025 (salário mínimo de R$ 1.621,00 em 2026).</li>
+        <li>Decreto nº 12.797/2025 (salário mínimo de R$ 1.621,00 em 2026) e Decreto nº 13.219/2026 (R$ 1.743,00 a partir de 01/01/2027).</li>
+        <li>Emenda Constitucional nº 141/2026, Decreto nº 13.173/2026 (divisores 210 e 200) e Portaria MTE nº 2.041/2026 (reflexo no descanso semanal).</li>
+        <li>Portaria Interministerial MPS/MF nº 13/2026 (INSS), Lei nº 15.191/2025 e Lei nº 15.270/2025 (Imposto de Renda na fonte).</li>
         <li>Constituição Federal, art. 7º, XVI, XVII e XXIX.</li>
-        <li>Tribunal Superior do Trabalho, Súmulas 157, 171, 172 e 261.</li>
+        <li>Tribunal Superior do Trabalho, Súmulas 146, 157, 171, 172, 261, 264 e 305, e Orientações Jurisprudenciais 42 e 394 da SDI-1.</li>
       </ul>
     </div>
 
@@ -1134,12 +1068,12 @@ ${topo('ferramentas')}
       <a href="/simulador-bpc-deficiencia/">Simulador de deficiência (BPC)</a>
     </div>
 
-    <p class="note">A calculadora tem caráter exclusivamente informativo, apresenta valores estimados e brutos e não substitui a análise individual do seu caso por um advogado.</p>
+    <p class="note">A calculadora tem caráter exclusivamente informativo, apresenta valores estimados e não substitui a análise individual do seu caso por um advogado.</p>
     ${cardAutor()}
     <section class="cta">
-      <h2>Quer ter certeza do valor dos seus direitos?</h2>
-      <p>O especialista Dr. Gabriel Costa faz o cálculo completo com os seus documentos e explica cada verba, para você saber exatamente o que tem a receber.</p>
-      <a class="btn wa-res" href="${esc(waGeral)}" target="_blank" rel="noopener">Falar com o especialista</a>
+      <h2>Quer conferir o seu cálculo com um advogado?</h2>
+      <p>O especialista Dr. Gabriel Costa pode analisar os seus documentos e explicar cada verba do seu caso.</p>
+      <a class="btn wa-res" data-local="fim_da_pagina" href="${esc(waGeral)}" target="_blank" rel="noopener">Falar com o especialista</a>
     </section>
   </div>
 </main>
