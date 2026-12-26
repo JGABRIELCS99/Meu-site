@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Conta de Água e Energia — cobrança indevida (estimativa)</title>
+<meta name="description" content="Estime quanto a conta de água ou energia veio acima do seu consumo médio e quanto pode ser devolvido, de forma simples ou em dobro. Conteúdo informativo, sem promessa de resultado.">
+<style>
+  :root{--bg:#faf7f0;--card:#fff;--verde:#123524;--verde2:#1b4d33;--dourado:#c9a227;
+    --texto:#22201b;--muted:#5f5a4d;--linha:#e6dfd0;--alerta:#fdf6e0;--erro:#9c2b2b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--texto);font-size:18px;
+    font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 16px 56px}
+  header{text-align:center}
+  .logo{font-family:Georgia,serif;font-size:15px;letter-spacing:.35em;color:var(--dourado);text-transform:uppercase}
+  h1{font-family:Georgia,serif;font-size:clamp(30px,6vw,44px);color:var(--verde);margin:8px 0 6px;line-height:1.15}
+  h1 .gold{color:var(--dourado)}
+  .sub{color:var(--muted);max-width:660px;margin:0 auto}
+  .aviso{background:var(--alerta);border:1.5px solid var(--dourado);border-radius:14px;padding:16px 18px;margin:22px 0}
+  .aviso strong{color:var(--verde)}
+  .tabs{display:flex;gap:10px;justify-content:center;margin:24px 0 0;flex-wrap:wrap}
+  .tab{border:2px solid var(--verde);background:transparent;color:var(--verde);padding:13px 30px;
+    border-radius:999px;font-size:18px;cursor:pointer;font-weight:700;min-height:52px}
+  .tab.ativa{background:var(--verde);color:#fff}
+  .card{background:var(--card);border:1px solid var(--linha);border-radius:18px;padding:26px;
+    margin-top:18px;box-shadow:0 2px 14px rgba(18,53,36,.07)}
+  @media(max-width:640px){.card{padding:20px 16px}}
+  .card h2{font-family:Georgia,serif;color:var(--verde);margin:0 0 4px;font-size:27px}
+  .desc{color:var(--muted);margin:0 0 18px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-weight:700;color:var(--verde);margin-bottom:6px}
+  .ajuda{display:block;font-weight:400;color:var(--muted);font-size:15px;margin-top:4px}
+  input,select{width:100%;padding:13px 14px;border:1.5px solid var(--linha);border-radius:12px;
+    font-size:18px;background:#fff;color:var(--texto);min-height:52px}
+  input:focus,select:focus{outline:2px solid var(--dourado);border-color:var(--dourado)}
+  .acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+  button.acao{background:var(--verde);color:#fff;border:none;padding:15px 30px;border-radius:999px;
+    font-size:18px;font-weight:700;cursor:pointer;min-height:54px}
+  button.acao:hover{background:var(--verde2)}
+  button.secundario{background:transparent;color:var(--verde);border:2px solid var(--verde)}
+  .erro{display:none;background:#fbeeee;border:1.5px solid var(--erro);color:var(--erro);
+    border-radius:12px;padding:14px 16px;margin-top:18px;font-weight:600}
+  .resultado{display:none;margin-top:24px;border-top:2px solid var(--linha);padding-top:20px}
+  .resultado h3{font-family:Georgia,serif;color:var(--verde);font-size:24px;margin:0 0 6px}
+  table{width:100%;border-collapse:collapse;margin:14px 0}
+  th,td{padding:11px 10px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+  th{color:var(--verde);font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+  td.valor,th.valor{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  td.memoria{color:var(--muted);font-size:15px}
+  tr.destaque td{background:#f3efe2;font-weight:700;color:var(--verde)}
+  tr.total td{background:var(--verde);color:#fff;font-weight:800;font-size:19px}
+  .nota{color:var(--muted);font-size:16px}
+  .lei{background:#f3efe2;border-left:4px solid var(--dourado);border-radius:0 12px 12px 0;
+    padding:14px 16px;margin:16px 0;font-size:16px}
+  footer{color:var(--muted);font-size:15px;text-align:center;margin-top:34px}
+  @media print{.tabs,.acoes,header .sub{display:none}.card{box-shadow:none;border:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Gabriel Costa Advocacia</div>
+    <h1>Calculadora de conta de <span class="gold">água e energia</span></h1>
+    <p class="sub">Sua conta veio muito acima do consumo de sempre? Estime quanto foi cobrado a maior e quanto pode ser devolvido.</p>
+  </header>
+
+  <div class="aviso" role="note">
+    <strong>Aviso importante:</strong> esta calculadora é uma <strong>estimativa informativa</strong>, feita a partir do seu consumo médio e da tarifa que você informar. Ela não prova, sozinha, que a cobrança foi indevida, não substitui a análise das contas e do medidor e não é promessa de resultado. A devolução em dobro depende do pagamento do excesso e da análise do caso concreto, inclusive da hipótese de engano justificável da concessionária.
+  </div>
+
+  <nav class="tabs" aria-label="Tipo de conta">
+    <button class="tab ativa" id="tab-energia" type="button">Energia</button>
+    <button class="tab" id="tab-agua" type="button">Água</button>
+  </nav>
+
+  <!-- ENERGIA -->
+  <section class="card" id="mod-energia">
+    <h2>Conta de energia</h2>
+    <p class="desc">Compare o consumo da conta questionada com a sua média dos últimos meses.</p>
+    <div class="grid">
+      <div>
+        <label for="e-medio">Consumo médio mensal (kWh)</label>
+        <input id="e-medio" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 200">
+        <span class="ajuda">Média dos últimos meses, impressa na própria conta ou somando as contas anteriores e dividindo.</span>
+      </div>
+      <div>
+        <label for="e-questionado">Consumo da conta questionada (kWh)</label>
+        <input id="e-questionado" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 450">
+      </div>
+      <div>
+        <label for="e-tarifa">Tarifa por kWh (R$)</label>
+        <input id="e-tarifa" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 0,80">
+        <span class="ajuda">Some o valor do kWh de energia e o de distribuição que aparecem na conta.</span>
+      </div>
+      <div>
+        <label for="e-bandeira">Bandeira tarifária por kWh (R$, se houver)</label>
+        <input id="e-bandeira" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 0,05">
+        <span class="ajuda">Valor adicional da bandeira amarela ou vermelha. Se for bandeira verde, deixe em branco.</span>
+      </div>
+      <div>
+        <label for="e-impostos">Impostos e taxas (%)</label>
+        <input id="e-impostos" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 25">
+        <span class="ajuda">Percentual aproximado de ICMS, PIS/Cofins e iluminação pública sobre o consumo. Se a tarifa já incluir tudo, deixe em branco.</span>
+      </div>
+      <div>
+        <label for="e-cobrado">Valor total cobrado na conta (R$)</label>
+        <input id="e-cobrado" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 520,00">
+      </div>
+      <div>
+        <label for="e-pagou">Você já pagou essa conta?</label>
+        <select id="e-pagou">
+          <option value="sim">Sim, já paguei</option>
+          <option value="nao">Não, ainda não paguei</option>
+        </select>
+        <span class="ajuda">A devolução em dobro é sobre o que foi pago em excesso.</span>
+      </div>
+      <div>
+        <label for="e-contas">Quantas contas vieram assim?</label>
+        <input id="e-contas" type="number" min="1" step="1" inputmode="numeric" value="1">
+      </div>
+    </div>
+    <div class="acoes">
+      <button class="acao" id="e-calcular" type="button">Calcular estimativa</button>
+      <button class="acao secundario" id="e-exemplo" type="button">Ver um exemplo</button>
+    </div>
+    <div class="erro" id="e-erro" role="alert"></div>
+    <div class="resultado" id="e-resultado" aria-live="polite"></div>
+  </section>
+
+  <!-- ÁGUA -->
+  <section class="card" id="mod-agua" hidden>
+    <h2>Conta de água</h2>
+    <p class="desc">Compare o consumo da conta questionada com a sua média dos últimos meses.</p>
+    <div class="grid">
+      <div>
+        <label for="a-medio">Consumo médio mensal (m³)</label>
+        <input id="a-medio" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 12">
+        <span class="ajuda">Média dos últimos meses, impressa na própria conta ou somando as contas anteriores e dividindo.</span>
+      </div>
+      <div>
+        <label for="a-questionado">Consumo da conta questionada (m³)</label>
+        <input id="a-questionado" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 35">
+      </div>
+      <div>
+        <label for="a-tarifa">Tarifa por m³ (R$)</label>
+        <input id="a-tarifa" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 6,00">
+        <span class="ajuda">Valor do metro cúbico na sua faixa de consumo, impresso na conta.</span>
+      </div>
+      <div>
+        <label for="a-esgoto">Esgoto (% sobre a água)</label>
+        <input id="a-esgoto" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 80">
+        <span class="ajuda">Percentual da taxa de esgoto. Se não houver rede de esgoto ou a tarifa já incluir, deixe em branco.</span>
+      </div>
+      <div>
+        <label for="a-cobrado">Valor total cobrado na conta (R$)</label>
+        <input id="a-cobrado" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 420,00">
+      </div>
+      <div>
+        <label for="a-pagou">Você já pagou essa conta?</label>
+        <select id="a-pagou">
+          <option value="sim">Sim, já paguei</option>
+          <option value="nao">Não, ainda não paguei</option>
+        </select>
+        <span class="ajuda">A devolução em dobro é sobre o que foi pago em excesso.</span>
+      </div>
+      <div>
+        <label for="a-contas">Quantas contas vieram assim?</label>
+        <input id="a-contas" type="number" min="1" step="1" inputmode="numeric" value="1">
+      </div>
+    </div>
+    <div class="acoes">
+      <button class="acao" id="a-calcular" type="button">Calcular estimativa</button>
+      <button class="acao secundario" id="a-exemplo" type="button">Ver um exemplo</button>
+    </div>
+    <div class="erro" id="a-erro" role="alert"></div>
+    <div class="resultado" id="a-resultado" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    Conteúdo informativo, sem promessa de resultado. Guarde as contas dos últimos meses, os comprovantes de pagamento e os protocolos de reclamação na concessionária — são as provas do caso.
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ===== Funções puras de cálculo (testáveis em Node) ===== */
+function calcEnergia(e){
+  var base = e.tarifa + (e.bandeira || 0);
+  var fator = 1 + (e.impostos || 0) / 100;
+  var esperadoSub = e.medio * base;
+  var esperadoImp = esperadoSub * (e.impostos || 0) / 100;
+  var esperado = esperadoSub + esperadoImp;
+  var questionadoSub = e.questionado * base;
+  var questionadoImp = questionadoSub * (e.impostos || 0) / 100;
+  var questionadoEst = questionadoSub + questionadoImp;
+  var excessoConsumo = Math.max(e.questionado - e.medio, 0);
+  var aumentoPct = e.medio > 0 ? (e.questionado / e.medio - 1) * 100 : 0;
+  var diferenca = Math.max(e.cobrado - esperado, 0);
+  var contas = Math.max(Math.round(e.contas || 1), 1);
+  var excessoTotal = diferenca * contas;
+  var devolucaoSimples = e.pagou ? excessoTotal : 0;
+  var devolucaoDobro = e.pagou ? excessoTotal * 2 : 0;
+  return {base:base, esperadoSub:esperadoSub, esperadoImp:esperadoImp, esperado:esperado,
+    questionadoSub:questionadoSub, questionadoImp:questionadoImp, questionadoEst:questionadoEst,
+    excessoConsumo:excessoConsumo, aumentoPct:aumentoPct, diferenca:diferenca, contas:contas,
+    excessoTotal:excessoTotal, devolucaoSimples:devolucaoSimples, devolucaoDobro:devolucaoDobro};
+}
+function calcAgua(a){
+  var fatorEsgoto = 1 + (a.esgoto || 0) / 100;
+  var esperadoAgua = a.medio * a.tarifa;
+  var esperadoEsgoto = esperadoAgua * (a.esgoto || 0) / 100;
+  var esperado = esperadoAgua + esperadoEsgoto;
+  var questionadoAgua = a.questionado * a.tarifa;
+  var questionadoEsgoto = questionadoAgua * (a.esgoto || 0) / 100;
+  var questionadoEst = questionadoAgua + questionadoEsgoto;
+  var excessoConsumo = Math.max(a.questionado - a.medio, 0);
+  var aumentoPct = a.medio > 0 ? (a.questionado / a.medio - 1) * 100 : 0;
+  var diferenca = Math.max(a.cobrado - esperado, 0);
+  var contas = Math.max(Math.round(a.contas || 1), 1);
+  var excessoTotal = diferenca * contas;
+  var devolucaoSimples = a.pagou ? excessoTotal : 0;
+  var devolucaoDobro = a.pagou ? excessoTotal * 2 : 0;
+  return {fatorEsgoto:fatorEsgoto, esperadoAgua:esperadoAgua, esperadoEsgoto:esperadoEsgoto,
+    esperado:esperado, questionadoAgua:questionadoAgua, questionadoEsgoto:questionadoEsgoto,
+    questionadoEst:questionadoEst, excessoConsumo:excessoConsumo, aumentoPct:aumentoPct,
+    diferenca:diferenca, contas:contas, excessoTotal:excessoTotal,
+    devolucaoSimples:devolucaoSimples, devolucaoDobro:devolucaoDobro};
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {calcEnergia: calcEnergia, calcAgua: calcAgua};
+}
+
+/* ===== Interface ===== */
+if (typeof document !== "undefined") {
+  var fmt = function(v){ return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); };
+  var num = function(v,d){ return v.toLocaleString("pt-BR",{minimumFractionDigits:d||0,maximumFractionDigits:d||0}); };
+  var val = function(id){ var el=document.getElementById(id); var v=parseFloat(String(el.value).replace(",",".")); return isNaN(v)?null:v; };
+  var val0 = function(id){ var v=val(id); return v===null?0:v; };
+
+  function mostrarErro(id,msg){ var e=document.getElementById(id); e.textContent=msg; e.style.display="block"; }
+  function limparErro(id){ document.getElementById(id).style.display="none"; }
+
+  function linha(item, memoria, valor, classe){
+    return "<tr"+(classe?' class="'+classe+'"':"")+"><td>"+item+"</td><td class='memoria'>"+memoria+
+      "</td><td class='valor'>"+valor+"</td></tr>";
+  }
+  function blocoLei(pagou){
+    return "<div class='lei'><strong>Veja o que a lei diz:</strong> o Código de Defesa do Consumidor, no art. 42, parágrafo único, prevê que o consumidor cobrado em quantia indevida tem direito à devolução do dobro do que pagou em excesso, com correção monetária e juros, salvo hipótese de engano justificável da empresa. A jurisprudência do Superior Tribunal de Justiça entende que o dobro cabe quando a cobrança é contrária à boa-fé objetiva, e que cabe à empresa demonstrar o engano justificável. "+
+      (pagou ? "Como você já pagou, a estimativa acima mostra a devolução simples e a em dobro, sem correção e juros."
+             : "Como você ainda não pagou, não há devolução a estimar: o valor a contestar é a diferença, antes do vencimento, na concessionária e, se não resolver, no Reclame Aqui e no Consumidor.gov.br.")+
+      "</div>";
+  }
+
+  function calcularEnergia(){
+    limparErro("e-erro");
+    var medio=val("e-medio"), quest=val("e-questionado"), tarifa=val("e-tarifa"), cobrado=val("e-cobrado");
+    if (medio===null||quest===null||tarifa===null||cobrado===null)
+      return mostrarErro("e-erro","Preencha consumo médio, consumo questionado, tarifa e valor cobrado para calcular.");
+    if (medio<=0||quest<0||tarifa<=0||cobrado<0)
+      return mostrarErro("e-erro","Confira os valores: consumo médio e tarifa precisam ser maiores que zero.");
+    var e={medio:medio,questionado:quest,tarifa:tarifa,bandeira:val0("e-bandeira"),
+      impostos:val0("e-impostos"),cobrado:cobrado,
+      pagou:document.getElementById("e-pagou").value==="sim",contas:val0("e-contas")||1};
+    var r=calcEnergia(e);
+    var html="<h3>Resultado discriminado — energia</h3>"+
+      "<p class='nota'>O consumo questionado é <strong>"+num(Math.max(r.aumentoPct,0))+"% maior</strong> que a sua média"+
+      (r.aumentoPct>=50?" — um salto dessa ordem, sem mudança de hábito ou de aparelhos, é o indício clássico de erro de leitura, medidor ou vazamento de energia.":".")+"</p>"+
+      "<table><thead><tr><th>Item</th><th>Memória de cálculo</th><th class='valor'>Valor</th></tr></thead><tbody>"+
+      linha("Consumo médio mensal", num(e.medio)+" kWh", num(e.medio)+" kWh")+
+      linha("Consumo da conta questionada", num(e.questionado)+" kWh", num(e.questionado)+" kWh")+
+      linha("Excesso de consumo", num(e.questionado)+" − "+num(e.medio)+" kWh", num(r.excessoConsumo)+" kWh")+
+      linha("Preço do kWh com bandeira", fmt(e.tarifa)+" + "+fmt(e.bandeira), fmt(r.base))+
+      linha("Valor esperado pelo consumo médio", num(e.medio)+" kWh × "+fmt(r.base), fmt(r.esperadoSub))+
+      linha("Impostos e taxas sobre o esperado", num(e.impostos)+"% de "+fmt(r.esperadoSub), fmt(r.esperadoImp))+
+      linha("Conta esperada (total)", fmt(r.esperadoSub)+" + "+fmt(r.esperadoImp), fmt(r.esperado),"destaque")+
+      linha("Valor estimado do consumo questionado", num(e.questionado)+" kWh × "+fmt(r.base)+" + "+num(e.impostos)+"%", fmt(r.questionadoEst))+
+      linha("Valor cobrado na conta", "informado por você", fmt(e.cobrado))+
+      linha("Diferença cobrada a maior (por conta)", fmt(e.cobrado)+" − "+fmt(r.esperado), fmt(r.diferenca),"destaque")+
+      linha("Contas afetadas", num(r.contas)+" conta(s)", "× "+num(r.contas))+
+      linha("Total cobrado a maior", fmt(r.diferenca)+" × "+num(r.contas), fmt(r.excessoTotal),"destaque")+
+      (e.pagou
+        ? linha("Devolução simples estimada", "o que foi pago a maior", fmt(r.devolucaoSimples))+
+          linha("Devolução em dobro estimada", fmt(r.excessoTotal)+" × 2, sem correção e juros", fmt(r.devolucaoDobro),"total")
+        : linha("Valor a contestar antes de pagar", "diferença total estimada", fmt(r.excessoTotal),"total"))+
+      "</tbody></table>"+blocoLei(e.pagou)+
+      "<p class='nota'>Estimativa simplificada: não considera tarifa mínima, faixas de consumo, desconto social, parcelamentos nem outros itens da conta. Confira os valores na fatura.</p>"+
+      "<div class='acoes'><button class='acao secundario' type='button' onclick='window.print()'>Imprimir resumo</button></div>";
+    var box=document.getElementById("e-resultado"); box.innerHTML=html; box.style.display="block";
+    box.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  function calcularAgua(){
+    limparErro("a-erro");
+    var medio=val("a-medio"), quest=val("a-questionado"), tarifa=val("a-tarifa"), cobrado=val("a-cobrado");
+    if (medio===null||quest===null||tarifa===null||cobrado===null)
+      return mostrarErro("a-erro","Preencha consumo médio, consumo questionado, tarifa e valor cobrado para calcular.");
+    if (medio<=0||quest<0||tarifa<=0||cobrado<0)
+      return mostrarErro("a-erro","Confira os valores: consumo médio e tarifa precisam ser maiores que zero.");
+    var a={medio:medio,questionado:quest,tarifa:tarifa,esgoto:val0("a-esgoto"),
+      cobrado:cobrado,pagou:document.getElementById("a-pagou").value==="sim",
+      contas:val0("a-contas")||1};
+    var r=calcAgua(a);
+    var html="<h3>Resultado discriminado — água</h3>"+
+      "<p class='nota'>O consumo questionado é <strong>"+num(Math.max(r.aumentoPct,0))+"% maior</strong> que a sua média"+
+      (r.aumentoPct>=50?" — um salto dessa ordem, sem mudança de hábito, é o indício clássico de erro de leitura, medidor ou vazamento. Verifique também se há vazamento interno, porque ele costuma ser responsabilidade do morador.":".")+"</p>"+
+      "<table><thead><tr><th>Item</th><th>Memória de cálculo</th><th class='valor'>Valor</th></tr></thead><tbody>"+
+      linha("Consumo médio mensal", num(a.medio)+" m³", num(a.medio)+" m³")+
+      linha("Consumo da conta questionada", num(a.questionado)+" m³", num(a.questionado)+" m³")+
+      linha("Excesso de consumo", num(a.questionado)+" − "+num(a.medio)+" m³", num(r.excessoConsumo)+" m³")+
+      linha("Água pelo consumo médio", num(a.medio)+" m³ × "+fmt(a.tarifa), fmt(r.esperadoAgua))+
+      linha("Esgoto sobre o esperado", num(a.esgoto)+"% de "+fmt(r.esperadoAgua), fmt(r.esperadoEsgoto))+
+      linha("Conta esperada (total)", fmt(r.esperadoAgua)+" + "+fmt(r.esperadoEsgoto), fmt(r.esperado),"destaque")+
+      linha("Valor estimado do consumo questionado", num(a.questionado)+" m³ × "+fmt(a.tarifa)+" + "+num(a.esgoto)+"% de esgoto", fmt(r.questionadoEst))+
+      linha("Valor cobrado na conta", "informado por você", fmt(a.cobrado))+
+      linha("Diferença cobrada a maior (por conta)", fmt(a.cobrado)+" − "+fmt(r.esperado), fmt(r.diferenca),"destaque")+
+      linha("Contas afetadas", num(r.contas)+" conta(s)", "× "+num(r.contas))+
+      linha("Total cobrado a maior", fmt(r.diferenca)+" × "+num(r.contas), fmt(r.excessoTotal),"destaque")+
+      (a.pagou
+        ? linha("Devolução simples estimada", "o que foi pago a maior", fmt(r.devolucaoSimples))+
+          linha("Devolução em dobro estimada", fmt(r.excessoTotal)+" × 2, sem correção e juros", fmt(r.devolucaoDobro),"total")
+        : linha("Valor a contestar antes de pagar", "diferença total estimada", fmt(r.excessoTotal),"total"))+
+      "</tbody></table>"+blocoLei(a.pagou)+
+      "<p class='nota'>Estimativa simplificada: não considera tarifa mínima, faixas progressivas de consumo, tarifa social nem outros itens da conta. Confira os valores na fatura.</p>"+
+      "<div class='acoes'><button class='acao secundario' type='button' onclick='window.print()'>Imprimir resumo</button></div>";
+    var box=document.getElementById("a-resultado"); box.innerHTML=html; box.style.display="block";
+    box.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  function aba(qual){
+    document.getElementById("mod-energia").hidden = qual!=="energia";
+    document.getElementById("mod-agua").hidden = qual!=="agua";
+    document.getElementById("tab-energia").classList.toggle("ativa", qual==="energia");
+    document.getElementById("tab-agua").classList.toggle("ativa", qual==="agua");
+  }
+  document.getElementById("tab-energia").addEventListener("click",function(){aba("energia");});
+  document.getElementById("tab-agua").addEventListener("click",function(){aba("agua");});
+  document.getElementById("e-calcular").addEventListener("click",calcularEnergia);
+  document.getElementById("a-calcular").addEventListener("click",calcularAgua);
+  document.getElementById("e-exemplo").addEventListener("click",function(){
+    document.getElementById("e-medio").value=200; document.getElementById("e-questionado").value=450;
+    document.getElementById("e-tarifa").value="0.80"; document.getElementById("e-bandeira").value="0.05";
+    document.getElementById("e-impostos").value=25; document.getElementById("e-cobrado").value=520;
+    document.getElementById("e-pagou").value="sim"; document.getElementById("e-contas").value=1;
+    calcularEnergia();
+  });
+  document.getElementById("a-exemplo").addEventListener("click",function(){
+    document.getElementById("a-medio").value=12; document.getElementById("a-questionado").value=35;
+    document.getElementById("a-tarifa").value="6.00"; document.getElementById("a-esgoto").value=80;
+    document.getElementById("a-cobrado").value=420; document.getElementById("a-pagou").value="sim";
+    document.getElementById("a-contas").value=1;
+    calcularAgua();
+  });
+}
+</script>
+</body>
+</html>

@@ -106,6 +106,20 @@ const Contact: React.FC<ContactProps> = ({ onOpenMetrics }) => {
               © {new Date().getFullYear()} Gabriel Costa Advocacia. Todos os direitos reservados.
             </p>
             <span className="hidden sm:inline text-gray-700">•</span>
+            <a
+              href="/artigos/"
+              className="text-gray-400 hover:text-gold-400 transition-colors py-1 px-1"
+            >
+              Artigos
+            </a>
+            <span className="hidden sm:inline text-gray-700">•</span>
+            <a
+              href="/ferramentas/"
+              className="text-gray-400 hover:text-gold-400 transition-colors py-1 px-1"
+            >
+              Ferramentas
+            </a>
+            <span className="hidden sm:inline text-gray-700">•</span>
             <button
               onClick={onOpenMetrics}
               className="text-gray-500 hover:text-gold-400 transition-colors flex items-center gap-1.5 py-1 px-2 rounded hover:bg-forest-800/80"

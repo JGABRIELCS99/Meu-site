@@ -16,6 +16,10 @@
 // =====================================================================
 
 import { paginaCalculadora, CALC_SLUG, CALC_ATUALIZADO } from './calculadora.mjs';
+import { paginaCalculadoraInss, CALC_INSS_SLUG, CALC_INSS_ATUALIZADO } from './calculadora-inss.mjs';
+import { paginaCalculadoraAguaEnergia, CALC_AGUA_ENERGIA_SLUG, CALC_AGUA_ENERGIA_ATUALIZADO } from './calculadora-agua-energia.mjs';
+import { paginaSimuladorBpc, SIMULADOR_BPC_SLUG, SIMULADOR_BPC_ATUALIZADO } from './simulador-bpc.mjs';
+import { paginaFerramentas, FERRAMENTAS_SLUG, FERRAMENTAS_ATUALIZADO } from './ferramentas.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -245,7 +249,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;height:auto}
 .gc-brand>span{color:#dfbb78;font-size:40px;letter-spacing:-.13em;line-height:1;padding-right:15px;border-right:1px solid #b68b50}
 .gc-brand strong{font-size:15px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;white-space:nowrap}
 .gc-brand i{color:#dfbb78;font-style:normal;margin:0 3px}
-.gc-nav{display:flex;align-items:center;gap:18px}
+.gc-nav{display:flex;align-items:center;gap:16px}
 .gc-nav a{color:#f2efe9;font-family:var(--serif);font-size:17px;white-space:nowrap;transition:color .15s}
 .gc-nav a:hover,.gc-nav a.on{color:#e0c27a}
 .gc-nav .gc-nav-ig{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid rgba(197,160,89,.6);border-radius:14px 0 14px 0;color:#e0c27a;font-family:var(--sans);font-size:12px;font-weight:600}
@@ -258,7 +262,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;height:auto}
 .gc-mob-drawer a{color:#f2efe9;padding:8px 0;border-bottom:1px solid #16382b;font-size:15px}
 .gc-mob-drawer a.on{color:#dfbb78;font-weight:600}
 .gc-mob-drawer a.gc-nav-cta{background:#d9b779;color:var(--ink);text-align:center;border:0;border-radius:5px;padding:11px;font-weight:700;margin-top:6px}
-@media(max-width:1060px){.gc-nav{display:none}.gc-mob-btn{display:block}.gc-brand strong{font-size:13px}}
+@media(max-width:1120px){.gc-nav{display:none}.gc-mob-btn{display:block}.gc-brand strong{font-size:13px}}
 .page-hero{background:var(--wash);border-bottom:1px solid var(--border);padding:40px 0 34px;text-align:center}
 .page-hero .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#795d2e}
 .page-hero h1{font-family:var(--serif);color:var(--ink);font-size:clamp(38px,5vw,58px);font-weight:700;line-height:1.02;margin:10px 0 12px}
@@ -442,7 +446,7 @@ function topo(ativo = '') {
     <a href="/#faq">Perguntas</a>
     <a href="/#contact">Contato</a>
     <a href="/artigos/"${ativo === 'artigos' ? ' class="on"' : ''}>Artigos</a>
-    <a href="/calculadora-rescisao/"${ativo === 'calculadora' ? ' class="on"' : ''}>Calculadora</a>
+    <a href="/ferramentas/"${ativo === 'ferramentas' || ativo === 'calculadora' ? ' class="on"' : ''}>Ferramentas</a>
     <a class="gc-nav-ig" href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a>
     <a class="gc-nav-cta" href="${SITE.whatsapp}" target="_blank" rel="noopener">Fale Comigo</a>
   </nav>
@@ -455,7 +459,7 @@ function topo(ativo = '') {
   <a href="/#faq">Perguntas</a>
   <a href="/#contact">Contato</a>
   <a href="/artigos/"${ativo === 'artigos' ? ' class="on"' : ''}>Artigos</a>
-  <a href="/calculadora-rescisao/"${ativo === 'calculadora' ? ' class="on"' : ''}>Calculadora</a>
+  <a href="/ferramentas/"${ativo === 'ferramentas' || ativo === 'calculadora' ? ' class="on"' : ''}>Ferramentas</a>
   <a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram @gabrielcostaadvogado</a>
   <a class="gc-nav-cta" href="${SITE.whatsapp}" target="_blank" rel="noopener">Fale Comigo</a>
 </div>`;
@@ -465,7 +469,7 @@ function rodape() {
   return `<footer><div class="wrap">
   <div><b>Gabriel Costa Advogado</b>${esc(SITE.oab)}<br>${esc(SITE.endereco)}</div>
   <div>WhatsApp: <a href="${SITE.whatsapp}" target="_blank" rel="noopener">${esc(SITE.telefone)}</a><br>E-mail: <a href="mailto:${SITE.email}">${esc(SITE.email)}</a><br>Instagram: <a href="${SITE.instagram}" target="_blank" rel="noopener">@gabrielcostaadvogado</a></div>
-  <div><a href="/">Página inicial</a><br><a href="/artigos/">Todos os artigos</a><br><a href="/calculadora-rescisao/">Calculadora de rescisão</a><br><a href="/artigos/feed.xml">Feed RSS</a></div>
+  <div><a href="/">Página inicial</a><br><a href="/artigos/">Artigos</a><br><a href="/ferramentas/">Ferramentas</a><br><a href="/artigos/feed.xml">Feed RSS</a></div>
 </div></footer>`;
 }
 
@@ -640,7 +644,11 @@ function sitemap(artigos) {
   } else {
     urls.push(`  <url><loc>${SITE_URL}/artigos/</loc></url>`);
   }
+  urls.push(`  <url><loc>${SITE_URL}/${FERRAMENTAS_SLUG}/</loc><lastmod>${FERRAMENTAS_ATUALIZADO}</lastmod></url>`);
   urls.push(`  <url><loc>${SITE_URL}/${CALC_SLUG}/</loc><lastmod>${CALC_ATUALIZADO}</lastmod></url>`);
+  urls.push(`  <url><loc>${SITE_URL}/${CALC_INSS_SLUG}/</loc><lastmod>${CALC_INSS_ATUALIZADO}</lastmod></url>`);
+  urls.push(`  <url><loc>${SITE_URL}/${CALC_AGUA_ENERGIA_SLUG}/</loc><lastmod>${CALC_AGUA_ENERGIA_ATUALIZADO}</lastmod></url>`);
+  urls.push(`  <url><loc>${SITE_URL}/${SIMULADOR_BPC_SLUG}/</loc><lastmod>${SIMULADOR_BPC_ATUALIZADO}</lastmod></url>`);
   for (const a of artigos) urls.push(`  <url><loc>${a.url}</loc><lastmod>${a.atualizado}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
@@ -711,18 +719,43 @@ function main() {
   }))));
   fs.writeFileSync(path.join(pastaArtigos, 'feed.xml'), feed(artigos));
   fs.mkdirSync(path.join(DIST, CALC_SLUG), { recursive: true });
-  gerarCapa({ titulo: 'Calculadora de rescisão trabalhista', areaNome: 'Direito do Trabalho' }, path.join(DIST, CALC_SLUG, 'capa.png'));
+  gerarCapa({ titulo: 'Calculadora trabalhista', areaNome: 'Direito do Trabalho' }, path.join(DIST, CALC_SLUG, 'capa.png'));
   fs.writeFileSync(path.join(DIST, CALC_SLUG, 'index.html'), paginaCalculadora({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
   console.log(`  ✓ /${CALC_SLUG}/`);
+
+  fs.mkdirSync(path.join(DIST, CALC_INSS_SLUG), { recursive: true });
+  gerarCapa({ titulo: 'Estimativa de benefício do INSS', areaNome: 'Direito Previdenciário' }, path.join(DIST, CALC_INSS_SLUG, 'capa.png'));
+  fs.writeFileSync(path.join(DIST, CALC_INSS_SLUG, 'index.html'), paginaCalculadoraInss({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
+  console.log(`  ✓ /${CALC_INSS_SLUG}/`);
+
+  fs.mkdirSync(path.join(DIST, CALC_AGUA_ENERGIA_SLUG), { recursive: true });
+  gerarCapa({ titulo: 'Conta de água e energia', areaNome: 'Direito do Consumidor' }, path.join(DIST, CALC_AGUA_ENERGIA_SLUG, 'capa.png'));
+  fs.writeFileSync(path.join(DIST, CALC_AGUA_ENERGIA_SLUG, 'index.html'), paginaCalculadoraAguaEnergia({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
+  console.log(`  ✓ /${CALC_AGUA_ENERGIA_SLUG}/`);
+
+  fs.mkdirSync(path.join(DIST, SIMULADOR_BPC_SLUG), { recursive: true });
+  gerarCapa({ titulo: 'Simulador de deficiência para o BPC', areaNome: 'Direito Previdenciário' }, path.join(DIST, SIMULADOR_BPC_SLUG, 'capa.png'));
+  fs.writeFileSync(path.join(DIST, SIMULADOR_BPC_SLUG, 'index.html'), paginaSimuladorBpc({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
+  console.log(`  ✓ /${SIMULADOR_BPC_SLUG}/`);
+
+  fs.mkdirSync(path.join(DIST, FERRAMENTAS_SLUG), { recursive: true });
+  gerarCapa({ titulo: 'Ferramentas gratuitas', areaNome: 'Trabalhista · Previdenciário · Consumidor' }, path.join(DIST, FERRAMENTAS_SLUG, 'capa.png'));
+  fs.writeFileSync(path.join(DIST, FERRAMENTAS_SLUG, 'index.html'), paginaFerramentas({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
+  console.log(`  ✓ /${FERRAMENTAS_SLUG}/`);
+
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap(artigos));
   fs.writeFileSync(path.join(DIST, 'robots.txt'), robots());
 
   console.log(`✔ ${artigos.length} artigo(s) publicado(s). Sitemap e robots.txt atualizados.\n`);
 }
 
-try {
-  main();
-} catch (e) {
-  console.error(`\n✖ ERRO AO GERAR ARTIGOS:\n   ${e.message}\n`);
-  process.exit(1);
+export { head, topo, rodape, cardAutor, SITE, SITE_URL, esc };
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (e) {
+    console.error(`\n✖ ERRO AO GERAR ARTIGOS:\n   ${e.message}\n`);
+    process.exit(1);
+  }
 }
