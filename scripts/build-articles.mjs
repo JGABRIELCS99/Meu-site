@@ -344,6 +344,7 @@ footer{background:var(--ink);color:#e9e4d8;font-size:13.5px;padding:34px 0;margi
 footer .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
 footer a{color:#dfbb78}footer a:hover{color:#fff;text-decoration:underline}
 footer b{color:#fff;font-family:var(--serif);font-size:20px;display:block;margin-bottom:6px}
+iframe#nl-badge-frame{display:none!important}
 `;
 
 function head({ titulo, descricao, url, imagem, tipo = 'website', jsonld = [], extra = '' }) {
