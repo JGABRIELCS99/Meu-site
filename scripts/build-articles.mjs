@@ -16,6 +16,12 @@
 // =====================================================================
 
 import { paginaCalculadora, CALC_SLUG, CALC_ATUALIZADO } from './calculadora.mjs';
+import { paginaCalculadoraSeguro, CALC_SEGURO_SLUG, CALC_SEGURO_ATUALIZADO } from './calculadora-seguro-desemprego.mjs';
+import { paginaCalculadoraFerias, CALC_FERIAS_SLUG, CALC_FERIAS_ATUALIZADO } from './calculadora-ferias.mjs';
+import { paginaCalculadoraDecimo, CALC_DECIMO_SLUG, CALC_DECIMO_ATUALIZADO } from './calculadora-decimo-terceiro.mjs';
+import { paginaCalculadoraFgts, CALC_FGTS_SLUG, CALC_FGTS_ATUALIZADO } from './calculadora-fgts.mjs';
+import { paginaCalculadoraNoturno, CALC_NOTURNO_SLUG, CALC_NOTURNO_ATUALIZADO } from './calculadora-adicional-noturno.mjs';
+import { paginaSimuladorRural, SIMULADOR_RURAL_SLUG, SIMULADOR_RURAL_ATUALIZADO } from './simulador-rural.mjs';
 import { paginaCalculadoraInss, CALC_INSS_SLUG, CALC_INSS_ATUALIZADO } from './calculadora-inss.mjs';
 import { paginaCalculadoraAguaEnergia, CALC_AGUA_ENERGIA_SLUG, CALC_AGUA_ENERGIA_ATUALIZADO } from './calculadora-agua-energia.mjs';
 import { paginaSimuladorBpc, SIMULADOR_BPC_SLUG, SIMULADOR_BPC_ATUALIZADO } from './simulador-bpc.mjs';
@@ -637,6 +643,14 @@ ${filtroJs}
 // ---------------------------------------------------------------------
 // Sitemap, robots, feed, índice JSON
 // ---------------------------------------------------------------------
+const NOVAS_TRABALHISTAS = () => [
+  [CALC_FERIAS_SLUG, CALC_FERIAS_ATUALIZADO, 'Calculadora de férias', paginaCalculadoraFerias],
+  [CALC_DECIMO_SLUG, CALC_DECIMO_ATUALIZADO, 'Calculadora de 13º salário', paginaCalculadoraDecimo],
+  [CALC_FGTS_SLUG, CALC_FGTS_ATUALIZADO, 'Calculadora de FGTS em atraso', paginaCalculadoraFgts],
+  [CALC_NOTURNO_SLUG, CALC_NOTURNO_ATUALIZADO, 'Calculadora de adicional noturno', paginaCalculadoraNoturno],
+  [SIMULADOR_RURAL_SLUG, SIMULADOR_RURAL_ATUALIZADO, 'Aposentadoria e salário-maternidade rural', paginaSimuladorRural, 'Direito Previdenciário'],
+];
+
 function sitemap(artigos) {
   const urls = [`  <url><loc>${SITE_URL}/</loc></url>`];
   if (artigos.length) {
@@ -647,6 +661,8 @@ function sitemap(artigos) {
   }
   urls.push(`  <url><loc>${SITE_URL}/${FERRAMENTAS_SLUG}/</loc><lastmod>${FERRAMENTAS_ATUALIZADO}</lastmod></url>`);
   urls.push(`  <url><loc>${SITE_URL}/${CALC_SLUG}/</loc><lastmod>${CALC_ATUALIZADO}</lastmod></url>`);
+  urls.push(`  <url><loc>${SITE_URL}/${CALC_SEGURO_SLUG}/</loc><lastmod>${CALC_SEGURO_ATUALIZADO}</lastmod></url>`);
+  for (const [slug, atualizado] of NOVAS_TRABALHISTAS()) urls.push(`  <url><loc>${SITE_URL}/${slug}/</loc><lastmod>${atualizado}</lastmod></url>`);
   urls.push(`  <url><loc>${SITE_URL}/${CALC_INSS_SLUG}/</loc><lastmod>${CALC_INSS_ATUALIZADO}</lastmod></url>`);
   urls.push(`  <url><loc>${SITE_URL}/${CALC_AGUA_ENERGIA_SLUG}/</loc><lastmod>${CALC_AGUA_ENERGIA_ATUALIZADO}</lastmod></url>`);
   urls.push(`  <url><loc>${SITE_URL}/${SIMULADOR_BPC_SLUG}/</loc><lastmod>${SIMULADOR_BPC_ATUALIZADO}</lastmod></url>`);
@@ -720,13 +736,26 @@ function main() {
     slug: a.slug, titulo: a.titulo, descricao: a.descricao, data: a.data, area: a.area, areaNome: a.areaNome, imagem: a.imagemSrc,
   }))));
   fs.writeFileSync(path.join(pastaArtigos, 'feed.xml'), feed(artigos));
+  const publicados = new Set(artigos.map((a) => a.slug)); // as calculadoras só criam link para artigo publicado
   fs.mkdirSync(path.join(DIST, CALC_SLUG), { recursive: true });
   gerarCapa({ titulo: 'Calculadora trabalhista', areaNome: 'Direito do Trabalho' }, path.join(DIST, CALC_SLUG, 'capa.png'));
-  fs.writeFileSync(path.join(DIST, CALC_SLUG, 'index.html'), paginaCalculadora({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
+  fs.writeFileSync(path.join(DIST, CALC_SLUG, 'index.html'), paginaCalculadora({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc, publicados }));
   console.log(`  ✓ /${CALC_SLUG}/`);
 
+  fs.mkdirSync(path.join(DIST, CALC_SEGURO_SLUG), { recursive: true });
+  gerarCapa({ titulo: 'Calculadora de seguro-desemprego', areaNome: 'Direito do Trabalho' }, path.join(DIST, CALC_SEGURO_SLUG, 'capa.png'));
+  fs.writeFileSync(path.join(DIST, CALC_SEGURO_SLUG, 'index.html'), paginaCalculadoraSeguro({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc, publicados }));
+  console.log(`  ✓ /${CALC_SEGURO_SLUG}/`);
+
+  for (const [slug, , titulo, pagina, areaNome = 'Direito do Trabalho'] of NOVAS_TRABALHISTAS()) {
+    fs.mkdirSync(path.join(DIST, slug), { recursive: true });
+    gerarCapa({ titulo, areaNome }, path.join(DIST, slug, 'capa.png'));
+    fs.writeFileSync(path.join(DIST, slug, 'index.html'), pagina({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc, publicados }));
+    console.log(`  ✓ /${slug}/`);
+  }
+
   fs.mkdirSync(path.join(DIST, CALC_INSS_SLUG), { recursive: true });
-  gerarCapa({ titulo: 'Estimativa de benefício do INSS', areaNome: 'Direito Previdenciário' }, path.join(DIST, CALC_INSS_SLUG, 'capa.png'));
+  gerarCapa({ titulo: 'Simulador de aposentadoria', areaNome: 'Direito Previdenciário' }, path.join(DIST, CALC_INSS_SLUG, 'capa.png'));
   fs.writeFileSync(path.join(DIST, CALC_INSS_SLUG, 'index.html'), paginaCalculadoraInss({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }));
   console.log(`  ✓ /${CALC_INSS_SLUG}/`);
 

@@ -1,9 +1,9 @@
-// Página /calculadora-beneficio-inss/: estimativa informativa de benefício do INSS.
+// Página /calculadora-beneficio-inss/: simulador informativo de aposentadoria do INSS.
 // Gerada pelo build-articles.mjs, com o mesmo cabeçalho, rodapé e estilos do site.
 // Todo o cálculo roda no navegador do visitante: nenhum dado preenchido é enviado ao servidor.
 
 export const CALC_INSS_SLUG = 'calculadora-beneficio-inss';
-export const CALC_INSS_ATUALIZADO = '2026-12-26';
+export const CALC_INSS_ATUALIZADO = '2026-12-29';
 
 /*
  * VALORES OFICIAIS POR ANO. É o único lugar para atualizar piso e teto.
@@ -191,7 +191,7 @@ export function criarMotorInss(PARAMETROS) {
     if (!Number.isInteger(e.tempoMeses) || e.tempoMeses < 0 || e.tempoMeses > 11) return { campo: 'meses', msg: 'Os meses devem ficar entre 0 e 11.' };
     var tempo = e.tempoAnos * 12 + e.tempoMeses;
     if (tempo > idade) return { campo: 'anos', msg: 'O tempo de contribuição está maior do que a sua idade. Confira os dois campos.' };
-    if (['sim', 'nao', 'naosei'].indexOf(e.antesReforma) < 0) return { campo: 'antes', msg: 'Diga se você já contribuía para o INSS antes de 13/11/2019.' };
+    if (['sim', 'nao', 'naosei'].indexOf(e.antesReforma) < 0) return { campo: 'antes', msg: 'Diga se você já era ligado ao INSS antes de 13/11/2019.' };
     var desde = idadeMeses(REFORMA, ref) + 1;
     if (e.antesReforma === 'nao' && tempo > desde) return { campo: 'antes', msg: 'Você informou mais tempo do que passou desde 13/11/2019. Então parte da contribuição é anterior a essa data: marque "Sim".' };
     if (e.antesReforma === 'sim' && e.tempo2019Meses !== null) {
@@ -283,7 +283,7 @@ export function criarMotorInss(PARAMETROS) {
       var primeira = validas.map(function (r) { return r.data; }).sort()[0];
       destaque = melhor(validas.filter(function (r) { return r.data === primeira; }));
     }
-    var maisAdiante = melhor(validas.filter(function (r) { return r.data > destaque.dataUso && peso(r) > peso(destaque); }));
+    var maisAdiante = melhor(validas.filter(function (r) { return r.data > destaque.dataUso && r.data <= somarMeses(ref, 120) && peso(r) > peso(destaque); }));
 
     /* Sinais de possível direito às regras anteriores à reforma. */
     var idade2019 = idadeMeses(nasc, REFORMA), possivel2019 = t2019 !== null ? t2019 : filiado ? tempoM : 0;
@@ -427,13 +427,13 @@ function scriptInss(whatsapp) {
       h += linha('Idade exigida', tempo(r.idadeExigida) + ' para ' + nomeSexo, falta(r.idadeExigida - res.idadeMeses));
     }
     var memTempo = tempo(r.tempoExigido) + ' para ' + nomeSexo;
-    if(r.pedagioMeses) memTempo += ', já com o pedágio de ' + tempo(r.pedagioMeses);
+    if(r.pedagioMeses) memTempo += ', já com o pedágio de ' + tempo(r.pedagioMeses) + (r.id === 'pedagio50' ? ', arredondado para cima (o INSS conta em dias)' : '');
     h += linha('Tempo de contribuição exigido', memTempo, falta(r.tempoExigido - res.tempoMeses));
     if(r.faltaDado){
       return h + linha('Pedágio', 'Depende do tempo que você tinha em 13/11/2019', 'informe esse tempo no formulário para calcular');
     }
     quando = r.cumprida ? ok('requisitos atingidos pelos dados informados') : mesAno(r.data) + '<br>' + nao('faltam ' + tempo(r.mesesFaltantes));
-    h += linha('Quando', r.cumprida ? (r.data.slice(0,4) < hojeISO().slice(0,4) ? 'Conta feita pela exigência do ano em que os requisitos foram atingidos' : 'Situação de hoje') : 'Se continuar contribuindo todo mês', quando);
+    h += linha('Quando', r.cumprida ? (r.data.slice(0,4) < hojeISO().slice(0,4) ? 'Estimativa que supõe contribuição sem interrupção. Se houve meses sem pagar, a exigência pode ser a de um ano mais novo' : 'Situação de hoje') : 'Se continuar contribuindo todo mês', quando);
     if(!r.valor) h += linha('Valor', 'Esta regra usa o fator previdenciário, que muda conforme idade, tempo e tabela do IBGE', 'precisa de cálculo individual');
     else h += linha('Valor estimado', r.valor.percentual + '% da média' + (r.valor.semMedia ? '' : ', respeitando piso e teto'),
       r.valor.semMedia ? r.valor.percentual + '% da sua média' : moeda(r.valor.final));
@@ -475,6 +475,8 @@ function scriptInss(whatsapp) {
     }
     if(r.direitoAnterior) avisos.push('Pode existir direito às regras anteriores à reforma de 2019, que têm outro cálculo e às vezes outro valor. Isso só se confirma com o histórico completo.');
     if(r.comecouCedo) avisos.push('Pelos números informados, a contribuição teria começado antes dos 14 anos. Confira o tempo, porque esse período costuma exigir prova.');
+    if(d.id !== 'pedagio50' && r.regras.some(function(x){ return x.id === 'pedagio50' && x.data && x.data <= d.dataUso; })) avisos.push('O pedágio de 50% também pode estar cumprido, mas o valor dele depende do fator previdenciário e ficou fora da comparação. Antes de escolher a regra, calcule esse valor.');
+    if(!v || !v.semMedia) avisos.push('A lei permite tirar da média contribuições baixas que reduzam o valor, desde que o tempo mínimo continue completo. O tempo retirado deixa de contar para qualquer finalidade (EC 103/2019, art. 26, § 6º). A calculadora não faz essa conta.');
     if(antes === 'naosei') avisos.push(r.filiado ? 'Pelo tempo informado, parte da sua contribuição é anterior a 13/11/2019. Por isso as regras de transição foram incluídas.' : 'Se você já contribuía antes de 13/11/2019, marque "Sim" e calcule de novo: outras regras podem valer.');
     $('avisos').innerHTML = avisos.map(function(t){ return '<li>' + t + '</li>'; }).join('');
     $('avisos-box').hidden = !avisos.length;
@@ -482,7 +484,7 @@ function scriptInss(whatsapp) {
     var h = secao('Sua situação hoje');
     h += linha('Idade atual', 'Nascimento em ' + dataBR(e.nascimentoISO), tempo(r.idadeMeses));
     h += linha('Tempo de contribuição', 'Tempo total que você informou', tempo(r.tempoMeses));
-    h += linha('Carência', 'Mínimo de 180 meses pagos. Aqui, todo o tempo informado foi contado como mês pago', falta(r.faltaCarencia));
+    h += linha('Carência', 'Mínimo de 180 meses pagos. A calculadora supõe que todo o tempo informado conta, mas pagamento em atraso e alguns períodos podem não contar', r.faltaCarencia <= 0 ? 'confira no CNIS' : falta(r.faltaCarencia));
     r.regras.forEach(function(x){ if(!x.soReferencia) h += blocoRegra(x, r); });
     r.regras.forEach(function(x){ if(x.soReferencia) h += blocoRegra(x, r); });
     if(!r.filiado) h += secao('Regras de transição') + linha('Para quem valem', 'Só para quem já contribuía para o INSS até 13/11/2019', 'não incluídas neste resultado');
@@ -499,13 +501,13 @@ function scriptInss(whatsapp) {
     }
     h += linha('Piso (salário mínimo)', 'Valor de ' + p.anoPiso + '. A aposentadoria não fica abaixo dele', moeda(p.piso), 'info-row');
     h += linha('Teto do INSS', 'Valor de ' + p.anoTeto + (Number(d.dataUso.slice(0,4)) > p.anoTeto ? ', último incluído nesta página. O teto é reajustado todo ano' : ''), moeda(p.teto), 'info-row');
-    h += linha('Valor estimado', 'Em valores de hoje, sem prever reajustes futuros', textoValor, 'tot');
+    h += linha('Valor estimado', 'Piso de ' + p.anoPiso + ' e teto de ' + p.anoTeto + ', sem prever reajustes futuros', textoValor, 'tot');
     var prox = M.parametros(Number(ref.slice(0,4)) + 1);
     if(d.cumprida && prox.anoPiso > p.anoPiso) h += linha('Piso a partir de janeiro de ' + prox.anoPiso, 'Salário mínimo já definido em decreto', moeda(prox.piso), 'info-row');
     $('linhas').innerHTML = h;
 
     /* O exemplo é fictício: não vira resumo no WhatsApp nem conta como resultado. */
-    mensagem = exemplo ? '' : 'Olá, Dr. Gabriel! Usei a calculadora de estimativa do INSS no site e gostaria de analisar o meu caso.\\n\\n'
+    mensagem = exemplo ? '' : 'Olá, Dr. Gabriel! Usei o simulador de aposentadoria do site e gostaria de analisar o meu caso.\\n\\n'
       + 'Sou ' + nomeSexo + ', ' + tempo(r.idadeMeses) + ' de idade.\\n'
       + 'Tempo de contribuição: ' + tempo(r.tempoMeses) + '.\\n'
       + 'Contribuía antes de 13/11/2019: ' + (antes === 'sim' ? 'sim' : antes === 'nao' ? 'não' : 'não sei') + (t19 !== null ? ' (' + tempo(t19) + ' nessa data)' : '') + '.\\n'
@@ -537,27 +539,27 @@ function scriptInss(whatsapp) {
 
 export function paginaCalculadoraInss({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }) {
   const url = `${SITE_URL}/${CALC_INSS_SLUG}/`;
-  const titulo = 'Calculadora de Estimativa de Benefício do INSS';
+  const titulo = 'Simulador de Aposentadoria do INSS';
   const descricao = 'Estime quando a aposentadoria do INSS pode chegar e o valor aproximado, com as regras de transição de 2026 e 2027 e a conta explicada item por item.';
-  const waGeral = `${SITE.whatsapp}?text=${encodeURIComponent('Olá, Dr. Gabriel! Vim pela calculadora de estimativa de benefício do INSS no site e gostaria de analisar o meu caso.')}`;
+  const waGeral = `${SITE.whatsapp}?text=${encodeURIComponent('Olá, Dr. Gabriel! Vim pelo simulador de aposentadoria do site e gostaria de analisar o meu caso.')}`;
   const reais = (v) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const p2027 = PARAMETROS_INSS.find((p) => p.ano === 2027);
   const botaoWa = `<a class="btn inss-wa" href="${esc(waGeral)}" target="_blank" rel="noopener">Falar com o especialista</a>`;
 
   const jsonld = [
     { '@context': 'https://schema.org', '@type': 'WebApplication', name: titulo, url, applicationCategory: 'FinanceApplication', operatingSystem: 'Web', inLanguage: 'pt-BR', offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' }, author: { '@type': 'Person', name: SITE.autor } },
-    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` }, { '@type': 'ListItem', position: 2, name: 'Ferramentas', item: `${SITE_URL}/ferramentas/` }, { '@type': 'ListItem', position: 3, name: 'Estimativa de benefício do INSS', item: url }] },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` }, { '@type': 'ListItem', position: 2, name: 'Ferramentas', item: `${SITE_URL}/ferramentas/` }, { '@type': 'ListItem', position: 3, name: 'Simulador de aposentadoria', item: url }] },
   ];
 
   return `${head({ titulo: `${titulo} | ${SITE.nome}`, descricao, url, imagem: `${SITE_URL}/${CALC_INSS_SLUG}/capa.png`, jsonld, extra: `<style>${CSS_INSS.replace(/\n/g, '')}</style>` })}
 <body>
 ${topo('ferramentas')}
 <main class="wrap">
-  <nav class="crumbs" aria-label="Você está em"><a href="/">Início</a> › <a href="/ferramentas/">Ferramentas</a> › Estimativa de benefício do INSS</nav>
+  <nav class="crumbs" aria-label="Você está em"><a href="/">Início</a> › <a href="/ferramentas/">Ferramentas</a> › Simulador de aposentadoria</nav>
   <header class="hero">
     <span class="tag">Direito Previdenciário</span>
-    <h1>Estimativa de benefício do INSS</h1>
-    <p class="lead">Veja quando a aposentadoria pode chegar e uma estimativa do valor, com a conta explicada item por item.</p>
+    <h1>Simulador de aposentadoria do INSS</h1>
+    <p class="lead">Veja quando a aposentadoria pode chegar e uma estimativa do valor, com a conta explicada item por item. Não calcula auxílio-doença, pensão nem salário-maternidade.</p>
   </header>
 
   <div class="layout">
@@ -565,7 +567,7 @@ ${topo('ferramentas')}
       <strong>Importante:</strong> este resultado é só uma estimativa, feita com os dados que você digitar. Ele <strong>não garante a aposentadoria nem o valor</strong>. A resposta certa depende do seu histórico de contribuições (CNIS), dos documentos e da análise do INSS.
     </div>
 
-    <section class="calc" aria-label="Calculadora de estimativa de benefício do INSS">
+    <section class="calc" aria-label="Simulador de aposentadoria do INSS">
       <h2>Seus dados</h2>
       <p class="sub">Responda às perguntas e toque em calcular. A conta é feita no seu próprio aparelho.</p>
       <form id="form" novalidate autocomplete="off">
@@ -592,13 +594,13 @@ ${topo('ferramentas')}
             <small>De 0 a 11. Se não tiver, deixe vazio.</small>
           </div>
           <fieldset class="f">
-            <legend>Você já contribuía para o INSS antes de 13/11/2019?</legend>
+            <legend>Você já era ligado ao INSS antes de 13/11/2019?</legend>
             <div class="ops">
               <label><input type="radio" name="antes" id="antes-sim" value="sim"> Sim</label>
               <label><input type="radio" name="antes" id="antes-nao" value="nao"> Não</label>
               <label><input type="radio" name="antes" id="antes-naosei" value="naosei"> Não sei</label>
             </div>
-            <small>Nessa data começou a reforma da Previdência. Quem já contribuía pode usar as regras de transição, por idade ou por tempo.</small>
+            <small>Marque Sim se, até essa data, você teve carteira assinada, trabalhou em atividade ligada ao INSS ou pagou por conta própria, mesmo que tenha parado depois. Nessa data começou a reforma da Previdência. Quem já era filiado pode usar as regras de transição, por idade ou por tempo.</small>
           </fieldset>
           <div class="f" id="f-anos2019" hidden>
             <label for="anos2019">Quantos anos completos de contribuição você tinha em 13/11/2019?</label>
@@ -613,7 +615,7 @@ ${topo('ferramentas')}
           <div class="f">
             <label for="media">Qual é a sua média salarial (R$)?</label>
             <input id="media" inputmode="decimal" maxlength="15" placeholder="Ex.: 3.000,00" aria-describedby="erro">
-            <small>É a média de todos os salários desde julho de 1994, corrigidos, e não o salário de hoje. Se não souber, deixe vazio: você ainda vê as datas e o percentual.</small>
+            <small>É a média de todos os salários desde julho de 1994, corrigidos, e não o salário de hoje. Se não souber, deixe vazio: você ainda vê as datas e o percentual. No <a href="https://meu.inss.gov.br/" target="_blank" rel="noopener">Meu INSS</a>, o Extrato de Contribuição (CNIS) mostra o seu tempo e os seus salários, e a opção Simular Aposentadoria mostra a conta do próprio INSS.</small>
           </div>
         </div>
         <p class="err" id="erro" role="alert"></p>
@@ -665,7 +667,7 @@ ${topo('ferramentas')}
         <li>Piso de ${reais(p2027.piso)} a partir de 1º/01/2027: <a href="https://portaldalegislacao.presidencia.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d13219.htm" target="_blank" rel="noopener">Decreto nº 13.219/2026</a>. ${p2027.teto ? `Teto de ${reais(p2027.teto)} em 2027.` : 'O teto de 2027 sai em portaria, em janeiro. Até lá, a página usa o teto de 2026.'}</li>
         <li>Regra permanente, regras de transição e forma de cálculo: <a href="https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc103.htm" target="_blank" rel="noopener">Emenda Constitucional nº 103/2019</a> (arts. 15, 16, 17, 18, 19, 20 e 26).</li>
       </ul>
-      <p class="note">Fontes consultadas em 26/12/2026. Conteúdo informativo, sem promessa de concessão ou de valor.</p>
+      <p class="note">Fontes consultadas em 29/12/2026. Conteúdo informativo, sem promessa de concessão ou de valor.</p>
     </div>
 
     ${cardAutor()}

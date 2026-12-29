@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 
 export const MONTADOR_ESCALA_SLUG = 'montador-escala-5x2';
-export const MONTADOR_ESCALA_ATUALIZADO = '2026-12-26';
+export const MONTADOR_ESCALA_ATUALIZADO = '2026-12-29';
 
 const FONTE_HTML = fs.readFileSync(new URL('./montador-escala-5x2.html', import.meta.url), 'utf8');
 
@@ -175,7 +175,7 @@ ${MAIN_INNER}
     <span>Outras ferramentas:</span>
     <a href="/ferramentas/">Todas as ferramentas</a>
     <a href="/calculadora-rescisao/">Calculadora trabalhista</a>
-    <a href="/calculadora-beneficio-inss/">Estimativa de benefício do INSS</a>
+    <a href="/calculadora-beneficio-inss/">Simulador de aposentadoria</a>
     <a href="/simulador-bpc-deficiencia/">Simulador de deficiência (BPC)</a>
     <a href="/calculadora-conta-agua-energia/">Conta de água e energia</a>
   </div>

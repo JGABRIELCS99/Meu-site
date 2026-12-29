@@ -11,6 +11,36 @@ function calculadoraPreviewPlugin() {
       fn: 'paginaCalculadora',
       capa: 'dist/calculadora-rescisao/capa.png',
     },
+    '/calculadora-seguro-desemprego': {
+      script: 'scripts/calculadora-seguro-desemprego.mjs',
+      fn: 'paginaCalculadoraSeguro',
+      capa: 'dist/calculadora-seguro-desemprego/capa.png',
+    },
+    '/calculadora-ferias': {
+      script: 'scripts/calculadora-ferias.mjs',
+      fn: 'paginaCalculadoraFerias',
+      capa: 'dist/calculadora-ferias/capa.png',
+    },
+    '/calculadora-decimo-terceiro': {
+      script: 'scripts/calculadora-decimo-terceiro.mjs',
+      fn: 'paginaCalculadoraDecimo',
+      capa: 'dist/calculadora-decimo-terceiro/capa.png',
+    },
+    '/calculadora-fgts': {
+      script: 'scripts/calculadora-fgts.mjs',
+      fn: 'paginaCalculadoraFgts',
+      capa: 'dist/calculadora-fgts/capa.png',
+    },
+    '/simulador-aposentadoria-salario-maternidade-rural': {
+      script: 'scripts/simulador-rural.mjs',
+      fn: 'paginaSimuladorRural',
+      capa: 'dist/simulador-aposentadoria-salario-maternidade-rural/capa.png',
+    },
+    '/calculadora-adicional-noturno': {
+      script: 'scripts/calculadora-adicional-noturno.mjs',
+      fn: 'paginaCalculadoraNoturno',
+      capa: 'dist/calculadora-adicional-noturno/capa.png',
+    },
     '/calculadora-beneficio-inss': {
       script: 'scripts/calculadora-inss.mjs',
       fn: 'paginaCalculadoraInss',

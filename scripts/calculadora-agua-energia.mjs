@@ -7,10 +7,10 @@
 // Elas entram na página por .toString(): por isso só podem usar umas às outras, sem imports.
 
 export const CALC_AGUA_ENERGIA_SLUG = 'calculadora-conta-agua-energia';
-export const CALC_AGUA_ENERGIA_ATUALIZADO = '2026-12-26';
+export const CALC_AGUA_ENERGIA_ATUALIZADO = '2026-12-29';
 
 // Adicional por kWh, sem tributos. Fonte: gov.br/aneel, página "Bandeiras Tarifárias",
-// conferida em 26/12/2026. Rever quando a ANEEL publicar novos valores.
+// conferida em 26/12/2026 (dezembro/2026 e janeiro/2027: verde). Rever quando a ANEEL publicar novos valores.
 export const BANDEIRAS = { verde: 0, amarela: 0.01885, vermelha1: 0.04463, vermelha2: 0.07877 };
 
 /* ===================== Funções puras de cálculo ===================== */
@@ -51,7 +51,10 @@ export function custoConsumo(d, consumo) {
 }
 
 // d = { tipo, medio, preco|null, bandeira, impostos, minimoKwh, minimoValor, minimoM3, esgoto,
-//       fixos, normal|null, contas: [{ consumo, cobrado, pagou, vezes }] }
+//       fixos, normal|null, motivo: 'consumo'|'valor'|'nao-sei', repetidas,
+//       contas: [{ consumo, cobrado, pagou, prazo }] }
+// motivo diz qual parte da diferença a pessoa contesta: o consumo registrado, o valor cobrado
+// (com o consumo certo) ou as duas. repetidas = contas não detalhadas: viram projeção, fora dos totais.
 export function calcularConta(d) {
   var temPreco = d.preco > 0;
   var temNormal = d.normal > 0;
@@ -60,28 +63,31 @@ export function calcularConta(d) {
   var esperado = centavos(temNormal ? d.normal : custoMedio + fixos);
   var r = {
     temPreco: temPreco, temNormal: temNormal, custoMedio: custoMedio, esperado: esperado,
-    contas: [], quantidade: 0, diferenca: 0, consumo: 0, outros: 0, pago: 0, aberto: 0
+    contas: [], quantidade: 0, diferenca: 0, consumo: 0, outros: 0, contestado: 0, pago: 0, aberto: 0, vencido: 0, projecao: 0
   };
   d.contas.forEach(function (c) {
-    var vezes = c.vezes || 1;
     var dif = centavos(Math.max(c.cobrado - esperado, 0));
     var subiu = c.consumo > d.medio;
     var estimado = temPreco ? centavos(esperado + custoConsumo(d, c.consumo) - custoMedio) : null;
-    // Só a parte explicada pelo aumento do consumo entra na estimativa de devolução.
+    // Parte ligada ao aumento do consumo e parte que o consumo não explica.
     var parte = !subiu ? 0 : temPreco ? Math.min(dif, centavos(Math.max(estimado - esperado, 0))) : dif;
     var outros = centavos(dif - parte);
+    var contestado = d.motivo === 'consumo' ? parte : d.motivo === 'valor' ? outros : dif;
+    var vencido = c.pagou && c.prazo && c.prazo.situacao === 'passou';
     r.contas.push({
-      consumo: c.consumo, cobrado: c.cobrado, pagou: c.pagou, vezes: vezes,
+      consumo: c.consumo, cobrado: c.cobrado, pagou: c.pagou, prazo: c.prazo || null, contestado: contestado,
       excesso: Math.max(c.consumo - d.medio, 0), aumentoPct: (c.consumo / d.medio - 1) * 100,
       estimado: estimado, diferenca: dif, parte: parte, outros: outros
     });
-    r.quantidade += vezes;
-    r.diferenca += dif * vezes;
-    r.consumo += parte * vezes;
-    r.outros += outros * vezes;
-    r[c.pagou ? 'pago' : 'aberto'] += parte * vezes;
+    r.quantidade += 1;
+    r.diferenca += dif;
+    r.consumo += parte;
+    r.outros += outros;
+    r.contestado += contestado;
+    r[!c.pagou ? 'aberto' : vencido ? 'vencido' : 'pago'] += contestado;
   });
-  ['diferenca', 'consumo', 'outros', 'pago', 'aberto'].forEach(function (k) { r[k] = centavos(r[k]); });
+  r.projecao = (d.repetidas || 0) * r.contas[0].contestado;
+  ['diferenca', 'consumo', 'outros', 'contestado', 'pago', 'aberto', 'vencido', 'projecao'].forEach(function (k) { r[k] = centavos(r[k]); });
   r.simples = r.pago;
   r.dobro = centavos(r.pago * 2);
   return r;
@@ -95,7 +101,7 @@ export function prazoDezAnos(mesAno, hoje) {
   if (restam > 120) return null; // pagamento no futuro
   return {
     limite: m[1] + '/' + (+m[2] + 10), restam: restam,
-    situacao: restam < 0 ? 'passou' : restam <= 12 ? 'perto' : 'dentro'
+    situacao: restam < 0 ? 'passou' : restam === 0 ? 'mes' : restam <= 12 ? 'perto' : 'dentro'
   };
 }
 
@@ -160,7 +166,9 @@ function cliente(WA) {
       else if (o.max && v > o.max) erro = [el.id, o.alto || 'Confira "' + rotulo + '": o valor parece alto demais.'];
       return erro ? null : v;
     }
-    var d = { tipo: t.tipo };
+    var d = { tipo: t.tipo }, social = $(p + '-social').value === 'sim';
+    d.motivo = $(p + '-motivo').value;
+    if (!d.motivo) erro = [p + '-motivo', 'Diga o que parece errado na conta. Se não souber, escolha "Não sei".'];
     d.medio = campo('medio', 'seu consumo em um mês normal', { obrigatorio: true, positivo: true, max: 100000 });
     d.normal = campo('normal', 'quanto costuma vir a conta', { max: 1000000 });
     var quest = campo('questionado', 'consumo da conta que veio alta', { obrigatorio: true, max: 100000 });
@@ -169,6 +177,10 @@ function cliente(WA) {
       tipo: 'preco', ex: t.precoEx, max: t.precoMax,
       alto: 'O preço por ' + t.un + ' parece alto demais. Digite em reais, por exemplo: ' + t.precoEx + '.'
     });
+    if (!erro && social) {
+      d.preco = null;
+      if (!(d.normal > 0)) erro = [p + '-normal', 'Quem tem tarifa social paga preços diferentes por faixa. Informe quanto costuma vir a sua conta em um mês normal.'];
+    }
     if (!erro && !(d.preco > 0) && !(d.normal > 0)) {
       erro = [p + '-tarifa', 'Preencha o preço por ' + t.un + ' ou, se não achar, quanto costuma vir a conta em um mês normal.'];
     }
@@ -192,22 +204,22 @@ function cliente(WA) {
     var n = campo('contas', 'quantas contas vieram altas', { obrigatorio: true, max: 120, alto: 'O máximo é de 120 contas (10 anos).' });
     if (!erro && (n < 1 || n % 1)) erro = [p + '-contas', 'Informe a quantidade de contas com um número inteiro, a partir de 1.'];
 
-    d.contas = [{ consumo: quest, cobrado: cobrado, pagou: pagou === 'sim', vezes: 1 }];
+    function prazoDe(id, foiPaga) {
+      var q = $(id).value.trim();
+      if (erro || !foiPaga || !q) return null;
+      var z = prazoDezAnos(q, new Date());
+      if (!z) erro = [id, 'Confira o mês do pagamento. Use mês e ano, por exemplo: 03/2024.'];
+      return z;
+    }
+    d.contas = [{ consumo: quest, cobrado: cobrado, pagou: pagou === 'sim', prazo: prazoDe(p + '-quando', pagou === 'sim') }];
     for (var i = 2; i <= Math.min(n || 1, MAX_LINHAS); i++) {
       var c = campo('consumo-' + i, 'consumo da conta ' + i, { max: 100000 });
       var v = campo('valor-' + i, 'valor da conta ' + i, { positivo: true, max: 1000000 });
       var pg = $(p + '-pago-' + i).value || pagou;
-      d.contas.push({ consumo: c === null ? quest : c, cobrado: v === null ? cobrado : v, pagou: pg === 'sim', vezes: 1 });
+      d.contas.push({ consumo: c === null ? quest : c, cobrado: v === null ? cobrado : v, pagou: pg === 'sim', prazo: prazoDe(p + '-quando-' + i, pg === 'sim') });
     }
-    if (n > MAX_LINHAS) d.contas[0].vezes = 1 + n - MAX_LINHAS;
-
-    var algumaPaga = d.contas.some(function (x) { return x.pagou; });
-    var quando = $(p + '-quando').value.trim();
-    d.prazo = null;
-    if (!erro && algumaPaga && quando) {
-      d.prazo = prazoDezAnos(quando, new Date());
-      if (!d.prazo) erro = [p + '-quando', 'Confira o mês do pagamento. Use mês e ano, por exemplo: 03/2024.'];
-    }
+    d.repetidas = Math.max((n || 1) - MAX_LINHAS, 0);
+    d.prazo = d.contas.reduce(function (m, x) { return x.prazo && (!m || x.prazo.restam < m.restam) ? x.prazo : m; }, null);
     return erro ? falhar(p, erro[0], erro[1]) : d;
   }
 
@@ -235,15 +247,18 @@ function cliente(WA) {
     return h + linha(d.tipo === 'energia' ? 'Iluminação pública e outros valores fixos' : 'Outros valores fixos', d.fixos ? 'informado por você' : 'não informado', reais(d.fixos))
       + linha('Conta esperada (total)', 'soma dos itens acima', reais(r.esperado), 'destaque');
   }
-  function linhasConta(c, r, un, titulo) {
+  var NOMES_MOTIVO = { consumo: 'só a parte ligada ao consumo, como você respondeu', valor: 'só a parte que o consumo não explica, como você respondeu', 'nao-sei': 'toda a diferença, porque você não sabe onde está o erro' };
+  function linhasConta(d, c, r, un, titulo) {
     return (titulo ? '<tr class="grupo"><td colspan="3">' + titulo + '</td></tr>' : '')
       + linha('Consumo da conta', 'informado por você', num(c.consumo, 2) + ' ' + un)
       + linha('Consumo acima do normal', c.excesso > 0 ? num(c.aumentoPct, 0) + '% a mais que o seu normal' : 'não passou do seu normal', num(c.excesso, 2) + ' ' + un)
       + (c.estimado !== null ? linha('Quanto esse consumo deveria custar', 'mesmo preço, com o consumo que veio na conta', reais(c.estimado)) : '')
       + linha('Valor cobrado', 'informado por você', reais(c.cobrado))
       + linha('Diferença para a conta esperada', c.cobrado < r.esperado ? 'a conta não passou do esperado' : reais(c.cobrado) + ' − ' + reais(r.esperado), reais(c.diferenca), 'destaque')
-      + linha('· parte ligada ao consumo', 'explicada pelo aumento do consumo', reais(c.parte))
-      + linha('· parte de outros itens', 'o aumento do consumo não explica', reais(c.outros));
+      + linha('· parte ligada ao consumo', 'só é indevida se o consumo registrado estiver errado', reais(c.parte))
+      + linha('· parte que o consumo não explica', 'tarifa, multa, serviço ou outro item a conferir', reais(c.outros))
+      + linha('Diferença a conferir', NOMES_MOTIVO[d.motivo], reais(c.contestado), 'destaque')
+      + (c.prazo && c.prazo.situacao === 'passou' ? linha('Prazo desta conta', 'paga há mais de 10 anos: fora da estimativa de devolução', 'pode ter passado') : '');
   }
   function textoPrazo(d) {
     var base = d.tipo === 'energia'
@@ -252,15 +267,16 @@ function cliente(WA) {
     var p = d.prazo;
     if (!p) return base + ' Como regra, contas pagas há mais tempo que isso podem estar prescritas.';
     if (p.situacao === 'passou') return base + ' Pela data que você informou, o prazo da conta mais antiga <strong>pode já ter passado em ' + p.limite + '</strong>. As contas mais novas têm prazo próprio.';
+    if (p.situacao === 'mes') return base + ' <strong>Atenção:</strong> pela data que você informou, o prazo da conta mais antiga <strong>termina neste mês (' + p.limite + ') e pode já ter passado</strong>, conforme o dia do pagamento.';
     if (p.situacao === 'perto') return base + ' <strong>Atenção:</strong> pela data que você informou, o prazo da conta mais antiga <strong>pode terminar em ' + p.limite + '</strong>.';
     return base + ' Pela data que você informou, o prazo da conta mais antiga iria até <strong>' + p.limite + '</strong>, aproximadamente.';
   }
   function blocoLei(d, r) {
     var energia = d.tipo === 'energia';
     return '<div class="lei"><strong>O que diz a lei.</strong> O Código de Defesa do Consumidor (art. 42, parágrafo único) prevê a devolução em dobro do que foi pago por cobrança indevida, com correção e juros, salvo engano justificável da empresa. Em 2026, no Tema 929, o STJ definiu que o consumidor não precisa provar má-fé: a devolução em dobro cabe quando a cobrança contraria a boa-fé.'
-      + (energia ? '<br><br>Na energia existe ainda uma regra da ANEEL (Resolução 1.000/2021, art. 323): se o erro foi da distribuidora, o valor pago a mais volta em dobro, mesmo sem culpa dela, corrigido pelo IPCA e com juros de 1% ao mês. A devolução pode ser simples quando a causa foi só do consumidor ou de terceiro.' : '')
+      + (energia ? '<br><br>Na energia existe ainda uma regra da ANEEL (Resolução 1.000/2021, art. 323): se o erro foi da distribuidora, o valor pago a mais volta em dobro, mesmo sem culpa dela, corrigido pelo IPCA e com juros de 1% ao mês. A devolução só é simples se a distribuidora comprovar que a causa foi exclusivamente do consumidor ou de um terceiro sem ligação com ela. No caso de terceiro, ela também precisa provar que tomou medidas para evitar o problema (§ 3º).' : '')
       + '<br><br><strong>Isso só vale se a cobrança estiver errada.</strong> Consumo alto, sozinho, não prova erro.</div>'
-      + '<div class="lei"><strong>Prazo.</strong> ' + (r.pago > 0 || d.prazo ? textoPrazo(d) : 'Se a conta ainda não foi paga, reclame antes do vencimento. Só deixar de pagar pode levar a multa e corte: pergunte no protocolo como fica o vencimento enquanto a reclamação é analisada.')
+      + '<div class="lei"><strong>Prazo.</strong> ' + (r.pago > 0 || r.vencido > 0 ? textoPrazo(d) : 'Se a conta ainda não foi paga, reclame antes do vencimento. Só deixar de pagar pode levar a multa e corte: pergunte no protocolo como fica o vencimento enquanto a reclamação é analisada.')
       + (r.pago > 0 && r.aberto > 0 ? ' Nas contas ainda não pagas, reclame antes do vencimento e pergunte no protocolo como fica a cobrança durante a análise.' : '') + '</div>';
   }
   function analise(d, r, t) {
@@ -272,8 +288,9 @@ function cliente(WA) {
         : 'Verifique também aparelhos novos, ar-condicionado, chuveiro elétrico e fuga de energia na instalação: desligue tudo e veja se o medidor continua contando.');
     } else if (maior > 0) s.push('Seu consumo subiu <strong>' + num(maior, 0) + '%</strong>. Uma variação assim pode ser normal, por calor, visitas ou mais dias entre uma leitura e outra.');
     else s.push('O consumo dessa conta <strong>não passou do seu normal</strong>.');
-    if (r.outros > 0) s.push('Há <strong>' + reais(r.outros) + '</strong> que o aumento do consumo não explica. Procure na conta: ' + (d.tipo === 'energia' ? 'iluminação pública, ' : '') + 'multa, juros, parcelamento, reajuste, tarifa mínima'
-      + (d.tipo === 'agua' ? ' ou a faixa mais cara de consumo (na água, quanto mais se gasta, mais caro costuma ficar o m³).' : ' ou impostos não informados.') + ' Esse valor não entrou na estimativa de devolução.');
+    if (r.outros > 0) s.push('Há <strong>' + reais(r.outros) + '</strong> que o aumento do consumo não explica. Confira na conta: ' + (d.tipo === 'energia' ? 'iluminação pública, ' : '') + 'multa, juros, parcelamento, reajuste, tarifa mínima'
+      + (d.tipo === 'agua' ? ' ou a faixa mais cara de consumo: na água, quanto mais se gasta, mais caro costuma ficar o m³, e essa cobrança por faixas é permitida.' : ' ou impostos não informados.'));
+    if (d.tipo === 'agua' && r.temPreco) s.push('A calculadora usa um preço só por m³. Se a sua empresa cobra por faixas, compare com a tabela de tarifas dela antes de concluir que há erro.');
     if (r.temPreco && r.contas.some(function (c) { return c.cobrado < c.estimado * 0.8; })) s.push('<strong>Confira os números:</strong> o valor cobrado é bem menor do que esse consumo custaria pelo preço informado. Pode haver desconto, como a tarifa social, ou algum dado trocado.');
     return s.map(function (x) { return '<p class="calc-res-obs">' + x + '</p>'; }).join('');
   }
@@ -283,8 +300,8 @@ function cliente(WA) {
       + '- Consumo da conta que veio alta: ' + num(r.contas[0].consumo, 2) + ' ' + t.un + '\n'
       + '- Valor cobrado: ' + reais(r.contas[0].cobrado) + ' (esperado: ' + reais(r.esperado) + ')\n'
       + '- Contas que vieram altas: ' + r.quantidade + '\n'
-      + '- Diferença estimada ligada ao consumo: ' + reais(r.consumo) + (r.pago > 0 ? ' (já paguei: ' + reais(r.pago) + ')' : ' (ainda não paguei)') + '\n'
-      + (r.outros > 0 ? '- Diferença em outros itens: ' + reais(r.outros) + '\n' : '')
+      + '- O que parece errado: ' + { consumo: 'o consumo registrado', valor: 'o valor cobrado', 'nao-sei': 'não sei' }[d.motivo] + '\n'
+      + '- Diferença a conferir: ' + reais(r.contestado) + (r.pago > 0 ? ' (já paguei: ' + reais(r.pago) + ')' : ' (ainda não paguei)') + '\n'
       + 'Gostaria de falar com o especialista sobre o meu caso.';
   }
 
@@ -300,17 +317,20 @@ function cliente(WA) {
     var d = ler(p);
     if (!d) return;
     var t = TIPOS[p], r = calcularConta(d);
-    var rotulo, valor, obs;
-    if (r.consumo > 0) {
-      rotulo = 'Diferença estimada';
-      valor = r.consumo;
-      obs = 'É quanto ' + (r.quantidade > 1 ? 'as ' + r.quantidade + ' contas podem ter vindo' : 'a conta pode ter vindo') + ' acima do seu consumo normal. É uma estimativa e não prova, sozinha, que a cobrança estava errada.';
-    } else if (r.outros > 0) {
-      rotulo = 'Diferença em outros itens da conta';
-      valor = r.outros;
-      obs = 'O aumento não veio do consumo. Confira na conta de onde saiu esse valor antes de reclamar.';
+    var rotulo, valor, obs, varias0 = r.contas.length > 1;
+    if (r.contestado > 0) {
+      rotulo = 'Diferença a conferir';
+      valor = r.contestado;
+      obs = d.motivo === 'consumo'
+        ? 'É quanto a mais veio por causa do consumo. Só é cobrança indevida se a leitura ou o medidor estiverem errados.'
+        : d.motivo === 'valor' ? 'É a parte do aumento que o seu consumo não explica. Confira na conta de onde saiu esse valor.'
+        : 'É quanto ' + (varias0 ? 'as contas vieram' : 'a conta veio') + ' acima do esperado. Uma parte pode ser consumo de verdade: confira a leitura e os itens da conta.';
+    } else if (r.diferenca > 0) {
+      rotulo = 'Diferença em outra parte da conta';
+      valor = r.diferenca;
+      obs = d.motivo === 'consumo' ? 'O aumento não veio do consumo. Confira os outros itens da conta e, se quiser, mude a resposta sobre o que parece errado.' : 'O aumento é todo explicado pelo consumo registrado. Se você acha que a leitura está errada, mude a resposta sobre o que parece errado.';
     } else {
-      rotulo = 'Diferença estimada';
+      rotulo = 'Diferença a conferir';
       valor = 0;
       obs = 'Pelos dados informados, a conta não passou do esperado para o seu consumo normal. Confira se os números estão certos.';
     }
@@ -324,19 +344,20 @@ function cliente(WA) {
       + linha('Seu consumo em um mês normal', 'informado por você', num(d.medio, 2) + ' ' + t.un)
       + linhasEsperado(d, r, t.un)
       + r.contas.map(function (c, i) {
-          return linhasConta(c, r, t.un, varias ? 'Conta ' + (i + 1) + (c.vezes > 1 ? ' (repetida ' + c.vezes + ' vezes: vale também para as contas não detalhadas)' : '') + (c.pagou ? ' · já paga' : ' · não paga') : '');
+          return linhasConta(d, c, r, t.un, varias ? 'Conta ' + (i + 1) + (c.pagou ? ' · já paga' : ' · não paga') : '');
         }).join('')
       + (varias ? '<tr class="grupo"><td colspan="3">Soma das ' + r.quantidade + ' contas</td></tr>' : '')
-      + linha('Total ligado ao consumo', r.quantidade + (r.quantidade > 1 ? ' contas' : ' conta'), reais(r.consumo), 'destaque')
-      + (r.outros > 0 ? linha('Total de outros itens, a conferir', 'fora da estimativa de devolução', reais(r.outros)) : '')
+      + linha('Total a conferir', r.quantidade + (r.quantidade > 1 ? ' contas' : ' conta'), reais(r.contestado), 'destaque')
+      + (r.vencido > 0 ? linha('Contas pagas há mais de 10 anos', 'o prazo pode ter passado: não entram na devolução abaixo', reais(r.vencido)) : '')
       + (r.pago > 0
-        ? linha('Se a devolução for simples', 'o que foi pago a mais', reais(r.simples), 'tot')
-          + linha('Se a devolução for em dobro', reais(r.simples) + ' × 2, sem correção e juros. Depende de a cobrança ser indevida', reais(r.dobro), 'tot')
+        ? linha('Se a cobrança estiver errada: devolução simples', 'a diferença já paga', reais(r.simples), 'tot')
+          + linha('Se a cobrança estiver errada: devolução em dobro', reais(r.simples) + ' × 2, sem correção e juros', reais(r.dobro), 'tot')
         : '')
       + (r.aberto > 0 ? linha('Valor a questionar antes de pagar', 'contas ainda não pagas', reais(r.aberto), 'tot') : '')
+      + (r.projecao > 0 ? linha('Projeção das outras ' + d.repetidas + ' contas', 'se todas forem iguais à primeira. Não está no total', reais(r.projecao)) : '')
       + '</tbody></table>'
       + blocoLei(d, r)
-      + '<p class="calc-res-obs">Estimativa simplificada. Pode não refletir faixas de consumo, tarifa social, reajuste entre os meses e outros itens da conta. Confira os valores na fatura.</p>'
+      + '<p class="calc-res-obs">Estimativa simplificada. Pode não refletir faixas de consumo, tarifa social, impostos, reajuste e bandeira de cada mês: todas as contas usam o mesmo preço. Confira os valores na fatura.</p>'
       + '<div class="mod-cta"><a class="btn" href="' + WA + '" data-whats="' + p + '" target="_blank" rel="noopener">Falar com o especialista</a>'
       + '<button class="btn-print" type="button" data-imprimir>Imprimir resumo</button></div>';
     var box = $(p + '-resultado');
@@ -362,7 +383,8 @@ function cliente(WA) {
       bloco.innerHTML = '<legend>Conta ' + i + '</legend>'
         + '<div class="f"><label for="' + id + 'consumo-' + i + '">Consumo (' + t.un + ')</label><input id="' + id + 'consumo-' + i + '" inputmode="decimal" autocomplete="off" placeholder="Em branco = igual à primeira"></div>'
         + '<div class="f"><label for="' + id + 'valor-' + i + '">Valor cobrado (R$)</label><input id="' + id + 'valor-' + i + '" inputmode="decimal" autocomplete="off" placeholder="Em branco = igual à primeira"></div>'
-        + '<div class="f"><label for="' + id + 'pago-' + i + '">Já pagou?</label><select id="' + id + 'pago-' + i + '"><option value="">Igual à primeira</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>';
+        + '<div class="f"><label for="' + id + 'pago-' + i + '">Já pagou?</label><select id="' + id + 'pago-' + i + '"><option value="">Igual à primeira</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>'
+        + '<div class="f"><label for="' + id + 'quando-' + i + '">Mês em que pagou (opcional)</label><input id="' + id + 'quando-' + i + '" data-mes inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Ex.: 03/2024"></div>';
       caixa.appendChild(bloco);
     }
     $(p + '-extras-aviso').hidden = n <= MAX_LINHAS;
@@ -387,8 +409,8 @@ function cliente(WA) {
     }
   }
   var EXEMPLOS = {
-    e: [['e-medio', '200'], ['e-questionado', '450'], ['e-cobrado', '452,50'], ['e-tarifa', '0,95'], ['e-fixos', '25,00'], ['e-pagou', 'sim'], ['e-contas', '1']],
-    a: [['a-medio', '12'], ['a-questionado', '35'], ['a-cobrado', '603,00'], ['a-tarifa', '10,00'], ['a-esgoto', '80'], ['a-minimo', '45,00'], ['a-minimo-m3', '6'], ['a-pagou', 'sim'], ['a-contas', '1']]
+    e: [['e-motivo', 'consumo'], ['e-medio', '200'], ['e-questionado', '450'], ['e-cobrado', '452,50'], ['e-tarifa', '0,95'], ['e-fixos', '25,00'], ['e-pagou', 'sim'], ['e-contas', '1']],
+    a: [['a-motivo', 'consumo'], ['a-medio', '12'], ['a-questionado', '35'], ['a-cobrado', '603,00'], ['a-tarifa', '10,00'], ['a-esgoto', '80'], ['a-minimo', '45,00'], ['a-minimo-m3', '6'], ['a-pagou', 'sim'], ['a-contas', '1']]
   };
 
   /* ----- Média de consumo ----- */
@@ -461,9 +483,11 @@ function cliente(WA) {
       limparErros(p);
     }
     form.addEventListener('input', mudou);
-    $(p + '-quando').addEventListener('input', function () {
-      var n = this.value.replace(/\D/g, '').slice(0, 6);
-      this.value = n.length > 2 ? n.slice(0, 2) + '/' + n.slice(2) : n;
+    form.addEventListener('input', function (ev) {
+      var c = ev.target;
+      if (c.id !== p + '-quando' && !c.hasAttribute('data-mes')) return;
+      var n = c.value.replace(/\D/g, '').slice(0, 6);
+      c.value = n.length > 2 ? n.slice(0, 2) + '/' + n.slice(2) : n;
     });
     $(p + '-usar-media').addEventListener('click', function () { usarMedia(p); });
     $(p + '-exemplo').addEventListener('click', function () {
@@ -605,8 +629,8 @@ const media = (p, un) => `
 // Perguntas do fim, iguais nas duas abas.
 const fim = (p) => `${selecao(`${p}-pagou`, 'Você já pagou essa conta?', [['', 'Escolha uma opção'], ['sim', 'Sim, já paguei'], ['nao', 'Não, ainda não paguei']])}${campo(`${p}-contas`, 'Quantas contas vieram altas assim?', '1', 'Se foi mais de uma, vamos perguntar o consumo e o valor de cada uma.', 'inputmode="numeric" value="1"')}
           <div id="${p}-extras"></div>
-          <p class="sub" id="${p}-extras-aviso" hidden>Você pode detalhar até 12 contas. As demais serão calculadas como iguais à primeira.</p>
-          <div id="${p}-quando-caixa" hidden>${campo(`${p}-quando`, 'Quando você pagou a conta mais antiga? (opcional)', '03/2024', 'Mês e ano. Serve para estimar o prazo para pedir a devolução.', 'inputmode="numeric" maxlength="7"')}
+          <p class="sub" id="${p}-extras-aviso" hidden>Você pode detalhar até 12 contas. As demais aparecem só como projeção, fora do total.</p>
+          <div id="${p}-quando-caixa" hidden>${campo(`${p}-quando`, 'Em que mês você pagou essa conta? (opcional)', '03/2024', 'Mês e ano. Serve para estimar o prazo para pedir a devolução.', 'inputmode="numeric" maxlength="7"')}
           </div>
           <div class="acoes">
             <button class="go" id="${p}-calcular" type="submit">Calcular estimativa</button>
@@ -621,7 +645,7 @@ const reaisKwh = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 5 });
 export function paginaCalculadoraAguaEnergia({ head, topo, rodape, cardAutor, SITE, SITE_URL, esc }) {
   const url = `${SITE_URL}/${CALC_AGUA_ENERGIA_SLUG}/`;
   const titulo = 'Calculadora de Conta de Água e Energia — cobrança indevida (estimativa)';
-  const descricao = 'Estime quanto a conta de água ou energia veio acima do seu consumo normal, veja quanto pode ser devolvido, onde reclamar e qual é o prazo.';
+  const descricao = 'Estime quanto a conta de água ou energia veio acima do seu consumo normal, veja quanto pode ser devolvido se houver erro, onde reclamar e qual é o prazo.';
   const waGeral = `${SITE.whatsapp}?text=${encodeURIComponent('Olá, Dr. Gabriel! Vim pela calculadora de conta de água e energia do site e gostaria de analisar o meu caso.')}`;
   const atualizado = CALC_AGUA_ENERGIA_ATUALIZADO.split('-').reverse().join('/');
 
@@ -654,7 +678,7 @@ ${topo('ferramentas')}
       <div class="calc-panel is-active" id="mod-energia" role="tabpanel" aria-labelledby="tab-energia">
         <h2>Conta de energia</h2>
         <p class="sub">Vamos comparar a conta que veio alta com o seu consumo normal.</p>
-        <form novalidate>${campo('e-medio', 'Qual é o seu consumo em um mês normal? (kWh)', '200', 'Veja o histórico de consumo impresso na conta.')}${media('e', 'kWh')}${campo('e-questionado', 'Qual consumo veio na conta alta? (kWh)', '450')}${campo('e-cobrado', 'Qual foi o valor total dessa conta? (R$)', '520,00')}${campo('e-tarifa', 'Qual é o preço do kWh? (R$)', '0,95', 'Na conta, procure "preço unitário com tributos". Se houver duas linhas de consumo (TE e TUSD), some as duas. Não achou? Responda a próxima pergunta.')}${campo('e-normal', 'Quanto costuma vir a conta em um mês normal? (R$, opcional)', '215,00', 'Se você souber, a estimativa fica mais próxima, porque já considera impostos e valores fixos.')}
+        <form novalidate>${selecao('e-motivo', 'O que parece errado na conta?', [['', 'Escolha uma opção'], ['consumo', 'O consumo: não gastei tudo isso'], ['valor', 'O valor: o consumo está certo, mas cobraram demais'], ['nao-sei', 'Não sei']], 'Gastar mais, sozinho, não é erro da empresa. A resposta define qual parte da diferença entra na conta.')}${campo('e-medio', 'Qual é o seu consumo em um mês normal? (kWh)', '200', 'Veja o histórico de consumo impresso na conta.')}${media('e', 'kWh')}${campo('e-questionado', 'Qual consumo veio na conta alta? (kWh)', '450')}${campo('e-cobrado', 'Qual foi o valor total dessa conta? (R$)', '520,00')}${campo('e-tarifa', 'Qual é o preço do kWh? (R$)', '0,95', 'Na conta, procure "preço unitário com tributos". Se houver duas linhas de consumo (TE e TUSD), some as duas. Não achou? Responda a próxima pergunta.')}${campo('e-normal', 'Quanto costuma vir a conta em um mês normal? (R$, opcional)', '215,00', 'Se você souber, a estimativa fica mais próxima, porque já considera impostos e valores fixos.')}
           <details>
             <summary>Deixar a estimativa mais precisa (opcional)</summary>
             <div>${selecao('e-cor', 'Qual era a bandeira da conta alta?', [
@@ -669,19 +693,19 @@ ${topo('ferramentas')}
               ['', 'Não sei'], ['30', 'Monofásica (mínimo de 30 kWh)'], ['50', 'Bifásica (mínimo de 50 kWh)'], ['100', 'Trifásica (mínimo de 100 kWh)'],
             ], 'Vem escrito na conta. Importa quando o consumo é baixo, porque existe um mínimo cobrado. Bifásica com só 2 fios: escolha monofásica.')}
             </div>
-          </details>${fim('e')}
+          </details>${selecao('e-social', 'Você tem Tarifa Social de Energia?', [['nao', 'Não ou não sei'], ['sim', 'Sim']], 'Se tiver, a conta é feita com o valor que você costuma pagar, porque o desconto muda conforme a faixa de consumo.')}${fim('e')}
       </div>
 
       <!-- ÁGUA -->
       <div class="calc-panel" id="mod-agua" role="tabpanel" aria-labelledby="tab-agua" hidden>
         <h2>Conta de água</h2>
         <p class="sub">Vamos comparar a conta que veio alta com o seu consumo normal.</p>
-        <form novalidate>${campo('a-medio', 'Qual é o seu consumo em um mês normal? (m³)', '12', 'Veja o histórico de consumo impresso na conta.')}${media('a', 'm³')}${campo('a-questionado', 'Qual consumo veio na conta alta? (m³)', '35')}${campo('a-cobrado', 'Qual foi o valor total dessa conta? (R$)', '420,00')}${campo('a-tarifa', 'Qual é o preço do m³ de água? (R$)', '9,50', 'Use o preço da faixa em que o seu consumo normal costuma ficar. Não achou? Responda a próxima pergunta.')}${campo('a-normal', 'Quanto costuma vir a conta em um mês normal? (R$, opcional)', '130,00', 'Se você souber, a estimativa fica mais próxima, porque já considera tarifa mínima, faixas e esgoto.')}
+        <form novalidate>${selecao('a-motivo', 'O que parece errado na conta?', [['', 'Escolha uma opção'], ['consumo', 'O consumo: não gastei tudo isso'], ['valor', 'O valor: o consumo está certo, mas cobraram demais'], ['nao-sei', 'Não sei']], 'Gastar mais, sozinho, não é erro da empresa. A resposta define qual parte da diferença entra na conta.')}${campo('a-medio', 'Qual é o seu consumo em um mês normal? (m³)', '12', 'Veja o histórico de consumo impresso na conta.')}${media('a', 'm³')}${campo('a-questionado', 'Qual consumo veio na conta alta? (m³)', '35')}${campo('a-cobrado', 'Qual foi o valor total dessa conta? (R$)', '420,00')}${campo('a-tarifa', 'Qual é o preço do m³ de água? (R$)', '9,50', 'Use o preço da faixa em que o seu consumo normal costuma ficar. Não achou? Responda a próxima pergunta.')}${campo('a-normal', 'Quanto costuma vir a conta em um mês normal? (R$, opcional)', '130,00', 'Se você souber, a estimativa fica mais próxima, porque já considera tarifa mínima, faixas e esgoto.')}
           <details>
             <summary>Deixar a estimativa mais precisa (opcional)</summary>
             <div>${campo('a-esgoto', 'Esgoto (% sobre o valor da água)', '80', 'Se não houver cobrança de esgoto, deixe em branco.')}${campo('a-minimo', 'Tarifa mínima de água (R$)', '46,54', 'Valor fixo cobrado mesmo de quem gasta pouco.')}${campo('a-minimo-m3', 'Quantos m³ a tarifa mínima inclui?', '6')}${campo('a-fixos', 'Outros valores fixos da conta (R$)', '10,00', 'Parcelamento, multa, serviços.')}
             </div>
-          </details>${fim('a')}
+          </details>${selecao('a-social', 'Você tem tarifa social de água?', [['nao', 'Não ou não sei'], ['sim', 'Sim']], 'Se tiver, a conta é feita com o valor que você costuma pagar, porque o desconto muda conforme a faixa de consumo.')}${fim('a')}
       </div>
     </section>
 
@@ -693,7 +717,9 @@ ${topo('ferramentas')}
       <h2>Onde reclamar se a conta vier acima do normal</h2>
       <p>Separe as contas dos últimos meses, os comprovantes de pagamento e uma foto do medidor com a data. Depois, siga esta ordem:</p>
       <ol>
-        <li><strong>Empresa de água ou de energia.</strong> Peça a revisão da conta e a verificação do medidor. Pergunte antes se há custo caso nenhum defeito seja encontrado. Anote o protocolo e, se não resolver, procure a ouvidoria da própria empresa.</li>
+        <li><strong>Empresa de água ou de energia.</strong> Peça a revisão da conta e a verificação do medidor. Pergunte antes se há custo caso nenhum defeito seja encontrado. Anote o protocolo. Se não resolver, reclame na ouvidoria da própria empresa.</li>
+        <li><strong>Agência reguladora.</strong> Na energia, é a <a href="https://www.gov.br/aneel/pt-br/consumidores/como-resolver" target="_blank" rel="noopener">ANEEL</a>. Na água e no esgoto, é a agência do estado ou do município: o nome costuma vir na conta.</li>
+        <li><strong>Procon.</strong> O da sua cidade ou do estado recebe a reclamação e pode chamar a empresa para um acordo.</li>
         <li><strong><a href="https://www.reclameaqui.com.br/" target="_blank" rel="noopener">Reclame Aqui</a>.</strong> Conte o que aconteceu e informe o protocolo. A reclamação fica pública: não escreva CPF, endereço nem telefone.</li>
         <li><strong><a href="https://www.consumidor.gov.br/" target="_blank" rel="noopener">Consumidor.gov.br</a>.</strong> É a plataforma oficial do governo. Veja se a empresa está cadastrada. As cadastradas têm até 10 dias para responder.</li>
       </ol>
@@ -713,7 +739,7 @@ ${topo('ferramentas')}
       <span>Outras ferramentas:</span>
       <a href="/ferramentas/">Todas as ferramentas</a>
       <a href="/calculadora-rescisao/">Calculadora trabalhista</a>
-      <a href="/calculadora-beneficio-inss/">Estimativa de benefício do INSS</a>
+      <a href="/calculadora-beneficio-inss/">Simulador de aposentadoria</a>
       <a href="/simulador-bpc-deficiencia/">Simulador de deficiência (BPC)</a>
     </div>
   </div>

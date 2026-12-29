@@ -2,7 +2,7 @@
 // Gerada pelo build-articles.mjs e servida na preview pelo vite.config.ts.
 
 export const FERRAMENTAS_SLUG = 'ferramentas';
-export const FERRAMENTAS_ATUALIZADO = '2026-12-26';
+export const FERRAMENTAS_ATUALIZADO = '2026-12-29';
 
 export const CATEGORIAS_FERRAMENTAS = [
   { id: 'trabalhista', nome: 'Trabalhista' },
@@ -17,8 +17,53 @@ export const FERRAMENTAS = [
     categoria: 'trabalhista',
     categoriaNome: 'Trabalhista',
     href: '/calculadora-rescisao/?aba=rescisao',
-    descricao: 'Simule saldo de salário, aviso prévio, 13º proporcional, férias proporcionais e vencidas e multa do FGTS, com memória de cálculo.',
+    descricao: 'Simule saldo de salário, aviso prévio, 13º proporcional, férias proporcionais e vencidas e multa do FGTS, com memória de cálculo e a explicação de cada verba.',
     detalhe: 'Abre na aba Rescisão',
+  },
+  {
+    id: 'seguro-desemprego',
+    titulo: 'Calculadora de seguro-desemprego',
+    categoria: 'trabalhista',
+    categoriaNome: 'Trabalhista',
+    href: '/calculadora-seguro-desemprego/',
+    descricao: 'Veja se você cumpre os requisitos, quantas parcelas pode receber, o valor estimado de cada uma e até quando pode fazer o pedido.',
+    detalhe: 'Página dedicada',
+  },
+  {
+    id: 'ferias',
+    titulo: 'Calculadora de férias',
+    categoria: 'trabalhista',
+    categoriaNome: 'Trabalhista',
+    href: '/calculadora-ferias/',
+    descricao: 'Calcule as férias com 1/3, a venda de 10 dias, as férias em dobro, os descontos e até quando a empresa deve pagar.',
+    detalhe: 'Página dedicada',
+  },
+  {
+    id: 'decimo-terceiro',
+    titulo: 'Calculadora de 13º salário',
+    categoria: 'trabalhista',
+    categoriaNome: 'Trabalhista',
+    href: '/calculadora-decimo-terceiro/',
+    descricao: 'Veja o valor do 13º inteiro ou proporcional, da primeira e da segunda parcelas e os descontos de INSS e Imposto de Renda.',
+    detalhe: 'Página dedicada',
+  },
+  {
+    id: 'fgts',
+    titulo: 'Calculadora de FGTS em atraso',
+    categoria: 'trabalhista',
+    categoriaNome: 'Trabalhista',
+    href: '/calculadora-fgts/',
+    descricao: 'Marque os meses sem depósito no extrato e veja quanto falta, a multa sobre esse valor e o prazo para cobrar.',
+    detalhe: 'Página dedicada',
+  },
+  {
+    id: 'adicional-noturno',
+    titulo: 'Calculadora de adicional noturno',
+    categoria: 'trabalhista',
+    categoriaNome: 'Trabalhista',
+    href: '/calculadora-adicional-noturno/',
+    descricao: 'Informe o seu horário, na cidade ou no campo, e veja o adicional com a hora reduzida, os reflexos e o FGTS.',
+    detalhe: 'Página dedicada',
   },
   {
     id: 'insalubridade',
@@ -58,11 +103,20 @@ export const FERRAMENTAS = [
   },
   {
     id: 'inss',
-    titulo: 'Estimativa de benefício do INSS',
+    titulo: 'Simulador de aposentadoria',
     categoria: 'previdenciario',
     categoriaNome: 'Previdenciário',
     href: '/calculadora-beneficio-inss/',
     descricao: 'Estime idade, tempo de contribuição, carência, leitura das regras de transição de 2026, coeficiente e valor aproximado considerando piso e teto.',
+    detalhe: 'Página dedicada',
+  },
+  {
+    id: 'rural',
+    titulo: 'Aposentadoria e salário-maternidade rural',
+    categoria: 'previdenciario',
+    categoriaNome: 'Previdenciário',
+    href: '/simulador-aposentadoria-salario-maternidade-rural/',
+    descricao: 'Para quem vive da roça ou da pesca: responda perguntas simples e veja os requisitos, o que falta e os documentos para o seu caso.',
     detalhe: 'Página dedicada',
   },
   {

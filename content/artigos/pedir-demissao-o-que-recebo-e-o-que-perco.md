@@ -2,6 +2,7 @@
 titulo: "Se eu pedir demissão, o que recebo e o que perco?"
 descricao: "Quem pede demissão recebe saldo de salário, 13º e férias proporcionais, mas não saca o FGTS nem tem seguro-desemprego. Veja prazos e um exemplo."
 data: 2026-12-24
+atualizado: 2026-12-29
 area: trabalhista
 ---
 
@@ -22,7 +23,7 @@ A resposta curta: quem pede demissão **recebe** o saldo de salário, o **13º p
 | Saque imediato do FGTS | Não, em regra | Lei nº 8.036/1990, art. 20 |
 | Seguro-desemprego | Não | Lei nº 7.998/1990, art. 3º |
 
-Muita gente acredita que perde as férias por sair antes de completar um ano. Não perde. A **Súmula 261 do TST** garante férias proporcionais a quem se demite antes de 12 meses de serviço.
+Muita gente acredita que perde as férias por sair antes de completar um ano. Não perde. A **Súmula 261 do TST** garante férias proporcionais a quem se demite antes de 12 meses de serviço, e o tribunal reafirmou essa regra no **Tema 236**.
 
 Para simular o seu caso, você pode usar a nossa [calculadora de rescisão](/calculadora-rescisao/) e escolher a opção "Pedi demissão".
 
@@ -75,7 +76,7 @@ Existe o **acordo entre empregado e empresa**, previsto no art. 484-A da CLT. El
 | 13º e férias proporcionais | Sim | Sim | Sim |
 | Aviso prévio indenizado | Não recebe | Metade | Integral |
 | Multa do FGTS | Não | Metade (20%) | 40% |
-| Saque do FGTS | Não, em regra | Até 80% dos depósitos | Sim |
+| Saque do FGTS (para quem não aderiu ao saque-aniversário) | Não, em regra | Até 80% do saldo | Sim |
 | Seguro-desemprego | Não | Não | Sim, se cumprir os requisitos |
 
 </div>
@@ -98,7 +99,7 @@ Nos contratos com prazo, quem sai antes do fim, sem justa causa, pode ter de **i
 
 ## Em quanto tempo a empresa tem de pagar?
 
-Em até **10 dias** contados do fim do contrato, junto com os documentos da rescisão (CLT, art. 477, § 6º). Se atrasar por culpa dela, há multa em favor do empregado, no valor de um salário (§ 8º). Os descontos feitos na rescisão, como o do aviso não cumprido, não podem passar de **um mês de remuneração** (§ 5º).
+Em até **10 dias** contados do fim do contrato, junto com os documentos da rescisão (CLT, art. 477, § 6º). Se atrasar por culpa dela, há multa em favor do empregado, no valor de um salário (§ 8º). O que a empresa compensa na rescisão, como o aviso não cumprido, não pode passar de **um mês de remuneração** (§ 5º). INSS e Imposto de Renda não entram nesse limite.
 
 ## Antes de pedir demissão: checklist
 
@@ -118,6 +119,8 @@ Em até **10 dias** contados do fim do contrato, junto com os documentos da resc
 - **Falta da empresa:** avalie a rescisão indireta antes de pedir demissão.
 - **Pagamento:** até 10 dias depois do fim do contrato.
 
+Para entender cada verba, leia também: [saldo de salário](/artigos/saldo-de-salario-o-que-e-como-calcular/), [aviso prévio](/artigos/aviso-previo-trabalhado-indenizado-proporcional/), [13º salário](/artigos/decimo-terceiro-salario-tudo-sobre/), [férias proporcionais](/artigos/ferias-proporcionais-mais-um-terco/), [férias vencidas](/artigos/ferias-vencidas-simples-e-em-dobro/) e [demissão por acordo](/artigos/demissao-por-acordo-o-que-recebo/).
+
 Trabalhou sem registro? Veja também [Trabalhei sem carteira assinada: quais são os meus direitos?](/artigos/trabalhei-sem-carteira-assinada-quais-meus-direitos/)
 
 Se você está em Camamu ou na região do Baixo Sul da Bahia e tem dúvidas sobre a sua rescisão, o escritório pode analisar o seu caso.
@@ -133,6 +136,7 @@ Acompanhe mais conteúdos jurídicos no Instagram do escritório: [@gabrielcosta
 - Lei nº 8.036/1990 (FGTS), arts. 18 e 20 — [texto atualizado na Câmara dos Deputados](https://www2.camara.leg.br/legin/fed/lei/1990/lei-8036-11-maio-1990-365155-normaatualizada-pl.html).
 - Lei nº 7.998/1990 (seguro-desemprego), arts. 2º e 3º — [texto atualizado na Câmara dos Deputados](https://www2.camara.leg.br/legin/fed/lei/1990/lei-7998-11-janeiro-1990-366029-normaatualizada-pl.pdf).
 - TST, Súmula 261 (férias proporcionais) — [texto no Teses e Súmulas](https://tesesesumulas.com.br/sumula/tst/261).
+- TST, Tema 236 (RR-0001221-90.2024.5.13.0001) — [tabela oficial dos recursos repetitivos do TST](https://www.tst.jus.br/en/nugep-sp/recursos-repetitivos/tabela-completa).
 - TST, Súmula 157 (13º no pedido de demissão) — [texto no LegJur](https://www.legjur.com/sumula/busca?num=157&tri=tst).
 - TST, [Tema 55, acórdão do Tribunal Pleno](https://www.tst.jus.br/documents/d/guest/irr055-3-pdf) (RR-0000427-27.2024.5.12.0024, gestante).
 - AASP, [TST decide que aviso prévio proporcional é obrigação limitada ao empregador](https://www.aasp.org.br/?p=38049).

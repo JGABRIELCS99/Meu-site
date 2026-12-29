@@ -5,7 +5,7 @@
 // Para o analytics vão apenas os nomes dos eventos (acesso, resultado, clique), sem respostas.
 
 export const SIMULADOR_BPC_SLUG = 'simulador-bpc-deficiencia';
-export const SIMULADOR_BPC_ATUALIZADO = '2026-12-26';
+export const SIMULADOR_BPC_ATUALIZADO = '2026-12-29';
 
 const WA_MSG_BPC = 'Olá, Dr. Gabriel. Fiz a simulação do BPC (deficiência) no site e gostaria de falar com o especialista sobre o meu caso. Pode me ajudar?';
 
@@ -89,7 +89,7 @@ export function calcularBPC(inp, cfg) {
   // 4) Duração: tempo que já passou + tempo que ainda deve durar.
   var meses = inp.anosExistentes * 12 + inp.mesesExistentes;
   var frente = { 'menos-6': [0, 6], '6-12': [6, 12], '1-2': [12, 24], '2-mais': [24, Infinity], 'permanente': [24, Infinity], 'incerta': [0, Infinity] }[inp.previsao];
-  var duracao = meses + frente[0] >= 24 ? 'longa' : meses + frente[1] <= 24 ? 'curta' : 'incerta';
+  var duracao = meses + frente[0] >= 24 ? 'longa' : meses + frente[1] < 24 ? 'curta' : 'incerta';
 
   var faixa = faixaFuncional;
   if (duracao === 'curta') faixa = 'fracos';
@@ -101,7 +101,7 @@ export function calcularBPC(inp, cfg) {
   var anoRef = Math.max(anos[0], Math.min(ano, anos[anos.length - 1]));
   var sm = Math.round(cfg.salarios[anoRef] * 100);
   var gastos = cfg.gastos.filter(function (g) { return inp.gastos.indexOf(g.id) > -1; });
-  var descontoGastos = gastos.reduce(function (s, g) { return s + Math.round(g.valor * 100); }, 0);
+  var descontoGastos = gastos.reduce(function (s, g) { return s + Math.round(g.valor * 100); }, 0) + (inp.gastosAMais || 0);
   var rendaSemBolsa = Math.max(0, inp.renda - inp.beneficioExcluido - inp.estagio - descontoGastos);
   var rendaConsiderada = Math.max(0, inp.renda - inp.beneficioExcluido - inp.estagio + inp.bolsaFamilia - descontoGastos);
   function cabe(valor, salario) { return valor * 4 <= salario * inp.membros; }
@@ -123,7 +123,7 @@ export function calcularBPC(inp, cfg) {
   if (moderadasOuMais >= 3) fav.push('A limitação aparece em várias áreas da vida, e não em uma tarefa isolada.');
   if (graves && grau <= 1) ate.push('Há dificuldade grave em alguma área, mas a média das áreas ficou baixa. Convém detalhar como essa dificuldade afeta o resto do dia.');
   if (corpo === null) ate.push('Falta saber a gravidade do problema de saúde ou da deficiência, que é a parte da avaliação médica.');
-  else if (corpo <= 1) ate.push('A gravidade informada para o corpo ou a mente foi baixa. Na avaliação do INSS, alteração inexistente ou leve costuma levar à negativa, mesmo com dificuldades no dia a dia.');
+  else if (corpo <= 1) ate.push('A gravidade informada para o corpo ou a mente foi baixa. Isso costuma pesar contra na avaliação do INSS. Desde abril de 2026, o perito também deve considerar as barreiras, as limitações e o acesso a tratamento (Portaria Conjunta nº 37/2026).');
   else if (corpo >= 3) fav.push('A alteração no corpo ou na mente foi informada como ' + (corpo === 3 ? 'grave.' : 'muito grave ou total.'));
   if (limitrofe) ate.push(barreiraForte
     ? 'O quadro é intermediário: gravidade moderada e dificuldade moderada. Nesse caso, as barreiras informadas pesam a favor e precisam ficar bem demonstradas na avaliação social.'
@@ -148,6 +148,7 @@ export function calcularBPC(inp, cfg) {
   else {
     ate.push('A renda estimada por pessoa está acima do limite geral. Isso não encerra sozinho a análise: outras provas de vulnerabilidade podem ser examinadas, principalmente na Justiça.');
     if (dentroSemBolsa) ate.push('Sem o Bolsa Família, a renda ficaria dentro do limite. O INSS soma esse valor desde o Decreto nº 12.534/2025, mas há decisões judiciais que o retiram da conta. O tema ainda é discutido.');
+    if (dentroSemBolsa) ate.push('No próprio pedido do BPC, o responsável familiar pode marcar que aceita sair do Bolsa Família se ele for o único motivo da negativa. O INSS refaz a conta sem esse valor e a família continua recebendo durante a análise. Não é preciso cancelar o Bolsa Família antes (Instrução Normativa Conjunta nº 1/2026).');
     if (dentroProximoAno) ate.push('Com o salário mínimo de ' + (anoRef + 1) + ', o limite sobe. Mantida a mesma renda, o valor por pessoa passaria a caber no limite a partir de 1º de janeiro.');
   }
   if (inp.temBeneficio === 'nao-sei') ate.push('Confira se alguém da casa, idoso ou com deficiência, recebe benefício de até 1 salário mínimo. Esse valor pode ficar fora da conta.');
@@ -162,11 +163,11 @@ export function calcularBPC(inp, cfg) {
   if (inp.biometria === 'cin') fav.push('A biometria foi informada na nova identidade (CIN).');
   else if (inp.biometria === 'outra') {
     if (ano >= 2028) ate.push('Pelo calendário do governo, desde 1º de janeiro de 2028 a biometria aceita é a da nova identidade (CIN).');
-    else fav.push('A biometria da CNH ou do título de eleitor, se feita até 31/12/2026, pode ser usada até 31/12/2027. Depois disso, o calendário do governo prevê só a da nova identidade (CIN).');
+    else fav.push('A biometria da CNH, do título de eleitor ou do passaporte, se feita até 31/12/2026, pode ser usada até 31/12/2027. Depois disso, o calendário do governo prevê só a da nova identidade (CIN).');
   } else if (inp.biometria === 'responsavel') fav.push('Quando a pessoa não consegue registrar a biometria, vale a do responsável legal.');
   else if (inp.biometria === 'dispensa') ate.push('Há dispensa de biometria para mais de 80 anos e para quem não consegue se deslocar por motivo de saúde, mas é preciso comprovar.');
   else if (inp.biometria === 'nao') ate.push('A falta de biometria pode travar o pedido. A partir de 1º de janeiro de 2027, quem não tem nenhum registro precisa da nova identidade (CIN).');
-  else ate.push('É preciso confirmar se há biometria registrada na CIN, na CNH ou no título de eleitor.');
+  else ate.push('É preciso confirmar se há biometria registrada na CIN, na CNH, no título de eleitor ou no passaporte.');
 
   if (inp.outroBeneficio === 'previdenciario') ate.push('Em regra, o BPC não pode ser recebido junto com aposentadoria, pensão ou auxílio. É preciso analisar qual benefício é possível manter.');
   else if (inp.outroBeneficio === 'seguro-desemprego') ate.push('O BPC não pode ser recebido junto com o seguro-desemprego.');
@@ -387,13 +388,14 @@ function scriptSimuladorBpc(whatsapp) {
     var n = Number(inp.temBeneficio) || 0;
     inp.beneficioExcluido = n ? dinheiro("beneficio-valor", true) : 0;
     inp.estagio = dinheiro("estagio");
+    inp.gastosAMais = dinheiro("gastos-a-mais");
     inp.bolsaFamilia = dinheiro("bolsa-familia");
     CFG.gastos.forEach(function(g){ if($("gasto-" + g.id).checked) inp.gastos.push(g.id); });
     var ano = Math.min(Number(inp.hoje.slice(0,4)), Math.max.apply(null, Object.keys(CFG.salarios).map(Number)));
     var sm = CFG.salarios[Math.max(ano, 2026)] * 100;
     if(n && inp.membros && n > inp.membros - 1) falha("tem-beneficio","Conte só as outras pessoas da família. O número não pode passar do total de pessoas menos uma.");
     if(n && inp.beneficioExcluido > n * sm) falha("beneficio-valor","Só fica fora da conta o benefício de até " + moeda(sm) + " por pessoa. Se for maior, ele entra na renda: tire esse valor daqui.");
-    if(inp.beneficioExcluido + inp.estagio > inp.renda) falha("renda","A renda total precisa incluir o benefício e a bolsa informados abaixo. Some tudo aqui; a ferramenta faz o desconto.");
+    if(inp.beneficioExcluido + inp.estagio > inp.renda) falha("renda","A renda total precisa incluir o benefício e a bolsa informados abaixo. Some esses dois valores aqui, mas não o Bolsa Família; a ferramenta faz o desconto.");
 
     inp.cadunico = escolha("cadunico");
     inp.biometria = escolha("biometria");
@@ -410,15 +412,15 @@ function scriptSimuladorBpc(whatsapp) {
     return inp;
   }
 
-  var TITULOS = {fortes:"Sinais fortes de deficiência para o BPC", moderados:"Sinais moderados de deficiência para o BPC", fracos:"Sinais fracos de deficiência para o BPC"};
+  var TITULOS = {fortes:"Sinais fortes de deficiência para o BPC", moderados:"Sinais moderados de deficiência para o BPC", fracos:"Poucos sinais nesta triagem: vale avaliar o caso"};
   var EXPLICA = {
     fortes:"As respostas mostram limitação relevante e duração compatível com impedimento de longo prazo. É um sinal favorável nesta triagem, não uma decisão de concessão.",
     moderados:"As respostas mostram sinais relevantes, mas há pontos que a avaliação precisará esclarecer, como intensidade, duração, barreiras ou documentos.",
-    fracos:"Pelas respostas, os sinais atuais são fracos para o enquadramento, seja pela intensidade da limitação, seja pela duração. Isso não é diagnóstico nem decisão sobre o caso."
+    fracos:"Pelas respostas, os sinais atuais são fracos para o enquadramento, seja pela intensidade da limitação, seja pela duração. Isso não quer dizer que o direito não existe: não é diagnóstico nem decisão, e o pedido pode ser feito mesmo assim."
   };
   var DURACAO = {longa:"Longo prazo", incerta:"A esclarecer", curta:"Abaixo de 2 anos"};
   var CAD = {atualizado:"Atualizado", desatualizado:"Desatualizado", "nao-inscrito":"Sem inscrição", "nao-sei":"A confirmar"};
-  var BIO = {cin:"Na nova identidade", outra:"Na CNH ou no título", responsavel:"Do responsável legal", dispensa:"Possível dispensa", nao:"Sem registro", "nao-sei":"A confirmar"};
+  var BIO = {cin:"Na nova identidade", outra:"Na CNH, no título ou no passaporte", responsavel:"Do responsável legal", dispensa:"Possível dispensa", nao:"Sem registro", "nao-sei":"A confirmar"};
 
   function tempo(m){
     var a = Math.floor(m / 12), r = m % 12, t = [];
@@ -475,6 +477,7 @@ function scriptSimuladorBpc(whatsapp) {
     if(inp.estagio) conta += linha("Estágio ou jovem aprendiz", "Fica fora da conta", "− " + moeda(inp.estagio));
     if(inp.bolsaFamilia) conta += linha("Bolsa Família", "O INSS soma desde o Decreto nº 12.534/2025", "+ " + moeda(inp.bolsaFamilia));
     r.gastos.forEach(function(g){ conta += linha("Gasto: " + g.nome, "Valor médio aceito pelo INSS, se comprovado", "− " + moeda(g.valor * 100)); });
+    if(inp.gastosAMais) conta += linha("Gastos acima do valor médio", "Só com prova dos últimos 12 meses e de que a rede pública não fornece", "− " + moeda(inp.gastosAMais));
     conta += linha("Renda considerada", "Resultado da conta acima, nunca menor que zero", moeda(r.rendaConsiderada));
     conta += linha("Renda por pessoa", moeda(r.rendaConsiderada) + " ÷ " + inp.membros + (inp.membros === 1 ? " pessoa" : " pessoas"), moeda(r.rendaPorPessoa));
     conta += linha("Limite geral de " + r.anoRef, "Salário mínimo de " + moeda(r.salario) + " ÷ 4", moeda(r.limite));
@@ -491,8 +494,10 @@ function scriptSimuladorBpc(whatsapp) {
         + '<div class="res-ind"><span>Biometria</span><b>' + BIO[inp.biometria] + '</b><small>Informada no formulário</small></div>'
       + '</div>'
       + '<div class="mod-cta"><button class="btn" type="button" id="bpc-wa-topo">Falar com o especialista</button></div>'
+      + '<label class="marcar"><input type="checkbox" id="bpc-levar"> Levar o resumo das minhas respostas, com dados de saúde e de renda, na mensagem do WhatsApp</label>'
+      + '<p class="calc-res-obs">Se não marcar, a conversa abre sem nenhuma resposta sua. Você vê a mensagem antes de enviar.</p>'
       + '<h3 class="res-title">Pontuação por área da vida</h3>'
-      + '<p class="calc-res-obs">Sem dificuldade = 0, leve = 1, moderada = 2, grave = 3 e não consegue = 4. As 9 áreas e as faixas seguem a lógica do formulário do INSS, mas esta não é a nota oficial: quem dá a nota são a perícia médica e o serviço social.</p>'
+      + '<p class="calc-res-obs">Sem dificuldade = 0, leve = 1, moderada = 2, grave = 3 e não consegue = 4. As 9 áreas e as faixas seguem a lógica do formulário do INSS, mas a soma é um método próprio desta página, simplificado e sem validação oficial. Quem avalia de verdade são a perícia médica e o serviço social.</p>'
       + '<table class="tab"><thead><tr><th scope="col">Área e resposta</th><th scope="col" class="val">Pontos</th></tr></thead><tbody>'
       + linhas
       + linha("Total", r.graves + (r.graves === 1 ? " área grave" : " áreas graves") + "; " + r.moderadasOuMais + (r.moderadasOuMais === 1 ? " moderada ou mais" : " moderadas ou mais"), r.total + " de " + r.maximo, "tot")
@@ -534,7 +539,7 @@ function scriptSimuladorBpc(whatsapp) {
   // guarda o endereço do link, e com ele iriam as respostas da pessoa.
   function abrirWhatsApp(local){
     contar("simulador_bpc_whatsapp", local);
-    var url = WA + "?text=" + encodeURIComponent(textoWa);
+    var url = WA + "?text=" + encodeURIComponent($("bpc-levar") && $("bpc-levar").checked ? textoWa : WA_MSG);
     var w = null;
     try{ w = window.open(url, "_blank"); }catch(e){}
     if(w){ try{ w.opener = null; }catch(e){} } else { window.location.href = url; }
@@ -670,9 +675,9 @@ ${topo('ferramentas')}
               <fieldset>
                 <legend>A pessoa tem algum destes gastos todo mês, sem conseguir de graça na rede pública?</legend>
                 <small>Marque só o que dá para comprovar. Pode deixar em branco.</small>${CFG_BPC.gastos.map((g) => `
-                <label class="marcar"><input type="checkbox" id="gasto-${g.id}"> ${g.nome}</label>`).join('')}
+                <label class="marcar"><input type="checkbox" id="gasto-${g.id}"> ${g.nome} (${g.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})</label>`).join('')}
               </fieldset>
-            </div>${escolha('cadunico', 'Como está o CadÚnico da família?', [['atualizado', 'Atualizado há menos de 2 anos'], ['desatualizado', 'Desatualizado'], ['nao-inscrito', 'Não tem inscrição'], ['nao-sei', 'Não sei']], 'Se mudou endereço, renda ou quem mora na casa, considere desatualizado.')}${escolha('biometria', 'A pessoa tem biometria (digital ou rosto) registrada em documento?', [['cin', 'Sim, na nova identidade (CIN)'], ['outra', 'Sim, na CNH ou no título'], ['responsavel', 'Só o responsável legal tem'], ['dispensa', 'Mais de 80 anos ou não se desloca'], ['nao', 'Não tem'], ['nao-sei', 'Não sei']], 'A CIN é a nova carteira de identidade, com o número do CPF.')}${escolha('outro-beneficio', 'A pessoa que precisa do BPC já recebe outro benefício?', [['nao', 'Não recebe'], ['previdenciario', 'Aposentadoria, pensão ou auxílio'], ['seguro-desemprego', 'Seguro-desemprego'], ['assistencia', 'Outro benefício assistencial'], ['indenizatoria', 'Pensão especial indenizatória'], ['nao-sei', 'Não sei']], 'Não conte o Bolsa Família aqui.')}
+            </div>${entrada('gastos-a-mais', 'Você gasta mais do que os valores acima? Quanto a mais por mês? (R$)', 'decimal', 'Ex.: 150,00', 'Opcional. Some só o que passa do valor médio de cada gasto marcado. O INSS exige recibos dos últimos 12 meses.')}${escolha('cadunico', 'Como está o CadÚnico da família?', [['atualizado', 'Atualizado há menos de 2 anos'], ['desatualizado', 'Desatualizado'], ['nao-inscrito', 'Não tem inscrição'], ['nao-sei', 'Não sei']], 'Se mudou endereço, renda ou quem mora na casa, considere desatualizado.')}${escolha('biometria', 'A pessoa tem biometria (digital ou rosto) registrada em documento?', [['cin', 'Sim, na nova identidade (CIN)'], ['outra', 'Sim, na CNH, no título ou no passaporte'], ['responsavel', 'Só o responsável legal tem'], ['dispensa', 'Mais de 80 anos ou não se desloca'], ['nao', 'Não tem'], ['nao-sei', 'Não sei']], 'A CIN é a nova carteira de identidade, com o número do CPF.')}${escolha('outro-beneficio', 'A pessoa que precisa do BPC já recebe outro benefício?', [['nao', 'Não recebe'], ['previdenciario', 'Aposentadoria, pensão ou auxílio'], ['seguro-desemprego', 'Seguro-desemprego'], ['assistencia', 'Outro benefício assistencial'], ['indenizatoria', 'Pensão especial indenizatória'], ['nao-sei', 'Não sei']], 'Não conte o Bolsa Família aqui.')}
           </div>
         </div>
 
@@ -693,14 +698,14 @@ ${topo('ferramentas')}
       <p>A avaliação tem uma parte médica e uma parte social. Ela observa o corpo e a mente, as dificuldades nas atividades e as barreiras. Por isso, o diagnóstico sozinho não decide.</p>
       <p>Na renda, o critério geral é renda mensal por pessoa igual ou menor que 1/4 do salário mínimo: ${limites}. Não entram na conta, entre outros, o BPC de outra pessoa da família, o benefício previdenciário de até 1 salário mínimo de pessoa idosa ou com deficiência, a bolsa de estágio e o contrato de aprendizagem. Gastos contínuos de saúde, comprovados e não atendidos pela rede pública, podem ser descontados. Acima do limite, outras provas de vulnerabilidade podem ser examinadas, principalmente na Justiça.</p>
       <p>O INSS também exige CPF, CadÚnico atualizado há no máximo 24 meses e registro de biometria. Pelo calendário do governo, quem não tem nenhuma biometria precisa da nova identidade (CIN) a partir de 1º de janeiro de 2027.</p>
-      <p class="fontes"><strong>Fontes oficiais:</strong> <a href="https://www.planalto.gov.br/ccivil_03/leis/l8742.htm" target="_blank" rel="noopener">Lei nº 8.742/1993</a>, <a href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/decreto/d6214.htm" target="_blank" rel="noopener">Decreto nº 6.214/2007</a>, <a href="https://www.gov.br/inss/pt-br/centrais-de-conteudo/legislacao/portarias-conjuntas/2025/ptcj34mds-inss.pdf" target="_blank" rel="noopener">Portaria Conjunta MDS/INSS nº 34/2025</a> (valores atualizados pela nº 45/2026), <a href="https://www.mds.gov.br/webarquivos/legislacao/assistencia_social/portarias/2015/portaria_conjunta_INSS_2_2015_BPC.pdf" target="_blank" rel="noopener">Portaria Conjunta MDS/INSS nº 2/2015</a> e <a href="https://www.gov.br/previdencia/pt-br/noticias/2026/abril/governo-amplia-prazo-para-uso-obrigatorio-da-biometria-da-cin-em-beneficios-do-inss-e-sociais" target="_blank" rel="noopener">calendário da biometria</a>, consultadas em 26/12/2026.</p>
+      <p class="fontes"><strong>Fontes oficiais:</strong> <a href="https://www.planalto.gov.br/ccivil_03/leis/l8742.htm" target="_blank" rel="noopener">Lei nº 8.742/1993</a>, <a href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/decreto/d6214.htm" target="_blank" rel="noopener">Decreto nº 6.214/2007</a>, <a href="https://www.gov.br/inss/pt-br/centrais-de-conteudo/legislacao/portarias-conjuntas/2025/ptcj34mds-inss.pdf" target="_blank" rel="noopener">Portaria Conjunta MDS/INSS nº 34/2025</a> (valores atualizados pela <a href="https://www.legisweb.com.br/legislacao/?id=502235" target="_blank" rel="noopener">nº 45/2026</a>), <a href="https://www.gov.br/mds/pt-br/acesso-a-informacao/legislacao/instrucoes/INSTRUCAO_NORMATIVA_CONJUNTA_N__1__SNBA_SENARC_MDS_E_INSS.pdf" target="_blank" rel="noopener">Instrução Normativa Conjunta nº 1/2026</a> (Bolsa Família no pedido do BPC), <a href="https://www.mds.gov.br/webarquivos/legislacao/assistencia_social/portarias/2015/portaria_conjunta_INSS_2_2015_BPC.pdf" target="_blank" rel="noopener">Portaria Conjunta MDS/INSS nº 2/2015</a>, alterada pela <a href="https://sintse.tse.jus.br/documentos/2026/Abr/6/para-conhecimento-institucional/portaria-conjunta-no-37-de-1o-de-abril-de-2026-altera-a-portaria-conjunta-mds-inss-no-2-de-30-de" target="_blank" rel="noopener">nº 37/2026</a>, e <a href="https://www.gov.br/previdencia/pt-br/noticias/2026/abril/governo-amplia-prazo-para-uso-obrigatorio-da-biometria-da-cin-em-beneficios-do-inss-e-sociais" target="_blank" rel="noopener">calendário da biometria</a>, consultadas em 29/12/2026.</p>
     </section>
 
     <div class="calc-cross" aria-label="Outras ferramentas do site">
       <span>Outras ferramentas:</span>
       <a href="/ferramentas/">Todas as ferramentas</a>
       <a href="/calculadora-rescisao/">Calculadora trabalhista</a>
-      <a href="/calculadora-beneficio-inss/">Estimativa de benefício do INSS</a>
+      <a href="/calculadora-beneficio-inss/">Simulador de aposentadoria</a>
       <a href="/calculadora-conta-agua-energia/">Conta de água e energia</a>
     </div>
 
