@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 
 export const MONTADOR_ESCALA_SLUG = 'montador-escala-5x2';
-export const MONTADOR_ESCALA_ATUALIZADO = '2026-12-29';
+export const MONTADOR_ESCALA_ATUALIZADO = '2026-12-30';
 
 const FONTE_HTML = fs.readFileSync(new URL('./montador-escala-5x2.html', import.meta.url), 'utf8');
 
@@ -20,7 +20,7 @@ function escoparSeletor(sel) {
   if (s === ':root') return '.escala-app';
   if (s === '*' || s === 'body' || s === 'footer' || s === '.topo' || s.startsWith('.topo ')) return '';
   if (s === '.wrap') return '.escala-app';
-  if (s.startsWith('.barra-fixa') || s.startsWith('body.com-resultado') || s.startsWith('body.so-escala')) return s;
+  if (s.startsWith('.barra-fixa') || s.startsWith('body.com-resultado') || s.startsWith('body.imprimir-pdf')) return s;
   return `.escala-app ${s}`;
 }
 
@@ -80,7 +80,7 @@ const CSS_SITE_EXTRAS = `
   body.com-resultado .barra-fixa{z-index:60}
 }
 @media(max-width:560px){
-  .escala-app{font-size:16px;overflow-x:hidden}
+  .escala-app{font-size:16px;overflow-x:clip}
 }
 .calc-cross{max-width:780px;border-top:1px solid var(--border);margin:28px auto 18px;padding-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;font-size:15px}
 .calc-cross span{font-family:var(--serif);font-size:19px;font-weight:700;color:var(--ink)}
@@ -97,6 +97,9 @@ const CSS_SITE_EXTRAS = `
   body.com-resultado .escala-app>*:not(#resultado),
   #resultado .acoes,
   #resultado .especialista,
+  #etapa-b,
+  #pdf-opcoes,
+  #print-escala,
   #btn-sair-exemplo{display:none!important}
   main.wrap,.escala-app{max-width:100%!important;padding:0!important;margin:0!important}
   .escala-app .modulo{box-shadow:none;border:0;padding:0}
@@ -105,10 +108,22 @@ const CSS_SITE_EXTRAS = `
   .escala-app table.escala th,.escala-app table.escala td{min-width:0;padding:3px 1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .escala-app table.escala td.nome,.escala-app table.escala th:first-child{position:static;min-width:0;width:105px}
   .escala-app table.escala tr,.escala-app .item,.escala-app .conferencia,.escala-app .bloco-escala{break-inside:avoid}
-  body.so-escala #resultado>*:not(#saida),
-  body.so-escala #saida>*:not(.bloco-escala){display:none!important}
-  body.so-escala .bloco-escala+.bloco-escala,
-  body.so-escala .bloco-escala~.bloco-escala{break-before:page}
+  body.imprimir-pdf{padding:0!important;background:#fff!important}
+  body.imprimir-pdf>header.gc-header,
+  body.imprimir-pdf>.gc-mob-drawer,
+  body.imprimir-pdf>footer,
+  body.imprimir-pdf .barra-fixa,
+  body.imprimir-pdf main.wrap>*:not(.escala-app),
+  body.imprimir-pdf .escala-app>*:not(#print-escala){display:none!important}
+  body.imprimir-pdf #print-escala,body.imprimir-pdf.com-resultado .escala-app>#print-escala{display:block!important}
+  .escala-app .pdf-pagina{width:100%}
+  .escala-app .pdf-cabecalho{padding:3mm 4mm}
+  .escala-app .pdf-cabecalho h2{font-size:16pt}
+  .escala-app .pdf-sub{padding:1.6mm 3mm;font-size:10pt}
+  .escala-app table.pdf-calendario th{padding:1.8mm 1mm;font-size:10.5pt}
+  .escala-app table.pdf-calendario tr.pdf-numeros td{height:6.5mm;font-size:10.5pt;padding:.5mm}
+  .escala-app table.pdf-calendario tr.pdf-status td{height:14.5mm;font-size:10.5pt;padding:1.5mm 1mm}
+  .escala-app .pdf-rodape{font-size:9.5pt;margin-top:2.5mm}
 }
 `;
 
